@@ -1,0 +1,241 @@
+---
+import Base from '../../layouts/Base.astro';
+import Ph from '../../components/Ph.astro';
+import VehicleCard from '../../components/VehicleCard.astro';
+import { vehicles, vehicleTitle, money, miles, type Vehicle } from '../../data/vehicles';
+import { site, telHref } from '../../data/site';
+import { photoUrls } from '../../lib/photos';
+import { PHOTO_LABELS } from '../../lib/photo';
+
+export function getStaticPaths() {
+  return vehicles.map((v) => ({ params: { slug: v.slug }, props: { v } }));
+}
+
+const { v } = Astro.props as { v: Vehicle };
+const title = vehicleTitle(v);
+const photos = photoUrls(v);
+const specs: [string, string][] = [
+  ['Price', money(v.price)],
+  ['Mileage', miles(v.mileage)],
+  ['Body type', v.body],
+  ['Year', String(v.year)],
+  ['Make', v.make],
+  ['Model', v.model],
+  ['Trim', v.trim],
+  ['Exterior color', v.extColor],
+  ['Interior', v.intColor],
+  ['Engine', v.engine],
+  ['Transmission', v.transmission],
+  ['Drivetrain', v.drivetrain],
+  ['Fuel type', v.fuel],
+  ['MPG (city / hwy)', `${v.mpgCity} / ${v.mpgHwy}`],
+  ['Doors / seats', `${v.doors} / ${v.seats}`],
+  ['Stock #', v.stock],
+  ['VIN', v.vin],
+  ['Status', v.status],
+];
+const similar = vehicles.filter((o) => o.body === v.body && o.slug !== v.slug).slice(0, 1)
+  .concat(vehicles.filter((o) => o.body !== v.body).slice(0, 2));
+---
+<Base title={`${title} ${v.trim}`} active="inventory" description={`${title} ${v.trim}, ${miles(v.mileage)}, ${money(v.price)}. ${v.description}`}>
+  <div class="wrap crumbs small"><a href="/inventory">← Back to all inventory</a> / {v.body} / {title}</div>
+
+  <section class="wrap vdp">
+    <div class="left-col">
+    <!-- LEFT: photo gallery -->
+    <div class="gallery">
+      <div class="main-photo card">
+        <img id="main-img" src={photos[0]} alt={`${title}: ${PHOTO_LABELS[0]}`} width="800" height="500" />
+        <button class="nav prev" aria-label="Previous photo">‹</button>
+        <button class="nav next" aria-label="Next photo">›</button>
+        <span class="counter"><span id="cur">1</span> / {photos.length}</span>
+      </div>
+      <div class="thumbs-wrap">
+        <button class="tscroll left" aria-label="Scroll thumbnails left">‹</button>
+        <div class="thumbs" id="thumbs">
+          {photos.map((src, i) => (
+            <button class={`thumb${i === 0 ? ' active' : ''}`} data-i={i} data-src={src} data-alt={`${title}: ${PHOTO_LABELS[i]}`} aria-label={`Photo ${i + 1}: ${PHOTO_LABELS[i]}`}>
+              <img src={src} alt="" width="120" height="75" loading="lazy" />
+            </button>
+          ))}
+        </div>
+        <button class="tscroll right" aria-label="Scroll thumbnails right">›</button>
+      </div>
+    </div>
+
+
+      <!-- Inquiry form right under the vehicle -->
+      <div class="card inquire" id="inquire">
+        <h2>Interested in this {v.make} {v.model}?</h2>
+        <p class="muted">Send us a message and our sales team will get back to you. Want to talk now? Call <a href={telHref(site.sales.phone)}><Ph>{site.sales.phone}</Ph></a>.</p>
+        <form class="js-preview-form">
+          <input type="hidden" name="vehicle" value={`${v.stock} | ${title} ${v.trim} | ${v.vin}`} />
+          <div class="vehicle-chip">
+            <img src={photos[0]} alt="" width="96" height="60" />
+            <div><strong>{title} {v.trim}</strong><br /><span class="small muted">Stock #{v.stock} · {money(v.price)}</span></div>
+          </div>
+          <div class="form-grid">
+            <div><label for="i-first">First name <span class="req">*</span></label><input id="i-first" required autocomplete="given-name" /></div>
+            <div><label for="i-last">Last name <span class="req">*</span></label><input id="i-last" required autocomplete="family-name" /></div>
+            <div><label for="i-phone">Phone <span class="req">*</span></label><input id="i-phone" type="tel" required autocomplete="tel" /></div>
+            <div><label for="i-email">Email</label><input id="i-email" type="email" autocomplete="email" /></div>
+            <div class="full">
+              <label for="i-want">I'd like to</label>
+              <select id="i-want">
+                <option>Check if it's still available</option>
+                <option>Schedule a test drive</option>
+                <option>Make an offer</option>
+                <option>Ask about my trade-in</option>
+                <option>Something else</option>
+              </select>
+            </div>
+            <div class="full"><label for="i-msg">Message</label><textarea id="i-msg">I'm interested in the {title} {v.trim} (Stock #{v.stock}).</textarea></div>
+            <div class="full">
+              <label class="consent">
+                <input type="checkbox" required />
+                <span>I agree that {site.name} may contact me by phone, text or email about this vehicle. <Ph>Final consent wording to be approved by the client.</Ph></span>
+              </label>
+            </div>
+            <div class="full form-buttons">
+              <button class="btn btn-red" type="submit">Send Inquiry</button>
+              <a class="btn btn-dark" href={`/finance?stock=${v.stock}`}>Want financing? Apply here →</a>
+            </div>
+          </div>
+          <p class="form-success" role="status">Thanks! (Preview only: this inquiry was not sent anywhere.)</p>
+        </form>
+      </div>
+
+      <div class="card desc">
+        <h2>About This Vehicle</h2>
+        <p>{v.description}</p>
+        <h3>Features &amp; Options</h3>
+        <ul class="features">
+          {v.features.map((f) => <li>{f}</li>)}
+        </ul>
+        <p class="small muted">Sample vehicle for the website preview. Details and photos are placeholders.</p>
+      </div>
+    </div>
+
+    <!-- RIGHT: all vehicle details -->
+    <aside class="details card">
+      <p class="eyebrow">{v.body} · Stock #{v.stock}</p>
+      <h1 class="vtitle">{title}</h1>
+      <p class="vtrim">{v.trim}</p>
+      <p class="vprice">{money(v.price)}</p>
+      <div class="quick">
+        <div><strong>{miles(v.mileage)}</strong><span>Mileage</span></div>
+        <div><strong>{v.drivetrain}</strong><span>Drivetrain</span></div>
+        <div><strong>{v.mpgCity}/{v.mpgHwy}</strong><span>MPG</span></div>
+      </div>
+      <div class="cta">
+        <a class="btn btn-red btn-block btn-lg" href="#inquire">✉ Inquire About This Car</a>
+        <a class="btn btn-dark btn-block" href={`/finance?stock=${v.stock}`}>$ Apply for Financing</a>
+        <a class="btn btn-outline btn-block" href={telHref(site.sales.phone)}>📞 Call Sales: <Ph>{site.sales.phone}</Ph></a>
+      </div>
+      <table class="spec-table">
+        <tbody>
+          {specs.map(([k, val]) => <tr><th>{k}</th><td>{val}</td></tr>)}
+        </tbody>
+      </table>
+    </aside>
+  </section>
+
+  <section class="wrap similar">
+    <h2>You Might Also Like</h2>
+    <div class="sim-grid">{similar.map((o) => <VehicleCard v={o} />)}</div>
+  </section>
+</Base>
+
+<script>
+  import { wirePreviewForms } from '../../lib/forms';
+  wirePreviewForms();
+
+  const main = document.getElementById('main-img') as HTMLImageElement;
+  const cur = document.getElementById('cur')!;
+  const strip = document.getElementById('thumbs')!;
+  const thumbs = [...strip.querySelectorAll<HTMLButtonElement>('.thumb')];
+  let i = 0;
+
+  function show(n: number) {
+    i = (n + thumbs.length) % thumbs.length;
+    const t = thumbs[i];
+    main.src = t.dataset.src!;
+    main.alt = t.dataset.alt!;
+    cur.textContent = String(i + 1);
+    thumbs.forEach((x, k) => x.classList.toggle('active', k === i));
+    t.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+  thumbs.forEach((t) => t.addEventListener('click', () => show(Number(t.dataset.i))));
+  document.querySelector('.nav.prev')!.addEventListener('click', () => show(i - 1));
+  document.querySelector('.nav.next')!.addEventListener('click', () => show(i + 1));
+  document.querySelector('.tscroll.left')!.addEventListener('click', () => strip.scrollBy({ left: -strip.clientWidth * 0.8, behavior: 'smooth' }));
+  document.querySelector('.tscroll.right')!.addEventListener('click', () => strip.scrollBy({ left: strip.clientWidth * 0.8, behavior: 'smooth' }));
+  document.addEventListener('keydown', (e) => {
+    if ((e.target as HTMLElement).closest('input, textarea, select')) return;
+    if (e.key === 'ArrowLeft') show(i - 1);
+    if (e.key === 'ArrowRight') show(i + 1);
+  });
+  // Swipe on phones
+  let x0: number | null = null;
+  main.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  main.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
+    x0 = null;
+  });
+</script>
+
+<style>
+  .crumbs { padding: 1rem 0; color: var(--muted); }
+  .crumbs a { color: var(--red); font-weight: 600; text-decoration: none; }
+  .vdp { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 1.5rem; align-items: start; }
+  @media (max-width: 960px) { .vdp { grid-template-columns: 1fr; } }
+  .main-photo { position: relative; overflow: hidden; aspect-ratio: 8 / 5; background: #ddd; }
+  .main-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; }
+  .nav:hover { background: rgba(0,0,0,.8); }
+  .prev { left: .8rem; } .next { right: .8rem; }
+  .counter { position: absolute; right: .8rem; bottom: .8rem; background: rgba(0,0,0,.65); color: #fff; font-size: .85rem; font-weight: 600; padding: .25rem .65rem; border-radius: 999px; }
+  .thumbs-wrap { position: relative; display: flex; align-items: center; gap: .4rem; margin-top: .7rem; }
+  .thumbs { display: flex; gap: .5rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding-bottom: .4rem; flex: 1; }
+  .thumb { flex: 0 0 auto; width: 112px; aspect-ratio: 8 / 5; padding: 0; border: 3px solid transparent; border-radius: 6px; overflow: hidden; cursor: pointer; scroll-snap-align: start; background: #ddd; opacity: .75; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb:hover { opacity: 1; }
+  .thumb.active { border-color: var(--red); opacity: 1; }
+  .tscroll { flex: none; width: 34px; height: 70px; border: 0; border-radius: 6px; background: var(--ink); color: #fff; font-size: 1.5rem; cursor: pointer; }
+  .details { padding: 1.5rem; position: sticky; top: 90px; }
+  @media (max-width: 960px) {
+    .details { position: static; }
+    /* Phones: photos, then price & details, then the inquiry form */
+    .vdp { display: flex; flex-direction: column; align-items: stretch; }
+    .vdp .left-col { display: contents; }
+    .vdp .gallery { order: 1; }
+    .details { order: 2; }
+    .inquire { order: 3; }
+    .desc { order: 4; }
+  }
+  .vtitle { font-size: 2rem; margin: 0; }
+  .vtrim { color: var(--muted); font-size: 1.05rem; margin: .1rem 0 .4rem; }
+  .vprice { font-family: var(--display); font-size: 2.4rem; color: var(--red); margin: 0 0 .8rem; font-weight: 600; }
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: 1rem; }
+  .quick div { background: var(--bg); border-radius: 8px; padding: .6rem; text-align: center; }
+  .quick strong { display: block; font-size: 1rem; }
+  .quick span { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .cta { display: grid; gap: .55rem; margin-bottom: 1.2rem; }
+  .spec-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .spec-table th, .spec-table td { padding: .5rem .2rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .spec-table th { color: var(--muted); font-weight: 600; width: 45%; }
+  .spec-table td { font-weight: 600; word-break: break-word; }
+  .left-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; }
+  .gallery { min-width: 0; }
+  .inquire, .desc { padding: 1.6rem; }
+  .inquire { scroll-margin-top: 100px; }
+  .vehicle-chip { display: flex; gap: .8rem; align-items: center; background: var(--bg); border-radius: 8px; padding: .6rem; margin-bottom: 1rem; }
+  .vehicle-chip img { width: 96px; height: 60px; object-fit: cover; border-radius: 5px; }
+  .form-buttons { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .features { columns: 2; padding-left: 1.1rem; margin: 0 0 1rem; }
+  .features li { margin-bottom: .3rem; break-inside: avoid; }
+  .similar { padding: 3rem 0 4rem; }
+  .sim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.2rem; }
+</style>

@@ -1,0 +1,181 @@
+---
+import Base from '../layouts/Base.astro';
+import Ph from '../components/Ph.astro';
+import { vehicles, vehicleTitle, money } from '../data/vehicles';
+import { site, telHref } from '../data/site';
+import { photoUrl } from '../lib/photos';
+
+// Small lookup so the form can show the car the customer came from (?stock=RA001).
+const lookup = Object.fromEntries(
+  vehicles.map((v) => [v.stock, { title: `${vehicleTitle(v)} ${v.trim}`, price: money(v.price), vin: v.vin, img: photoUrl(v, 1), href: `/inventory/${v.slug}` }]),
+);
+---
+<Base title="Financing Application" active="finance" description="Get pre-qualified for financing on your next car.">
+  <section class="fin-head">
+    <div class="wrap">
+      <p class="eyebrow">Financing</p>
+      <h1>Get Pre-Qualified</h1>
+      <p class="muted">Fill out this short form and our team will work with our lending partners to find a loan that fits you. All credit situations welcome.</p>
+    </div>
+  </section>
+
+  <section class="wrap fin">
+    <form class="card fin-form js-preview-form">
+      <div id="chosen" class="chosen" hidden>
+        <img id="chosen-img" alt="" width="120" height="75" />
+        <div>
+          <p class="small muted" style="margin:0">Financing for:</p>
+          <p style="margin:0"><strong id="chosen-title"></strong></p>
+          <p class="small" style="margin:0"><span id="chosen-price"></span> · Stock #<span id="chosen-stock"></span> · <a id="chosen-link" href="#">View car</a></p>
+        </div>
+        <input type="hidden" name="vehicle" id="chosen-input" />
+      </div>
+      <div id="pick" class="pick">
+        <label for="f-vehicle">Vehicle you're interested in</label>
+        <select id="f-vehicle" name="vehicle_select">
+          <option value="">Not sure yet / just getting pre-qualified</option>
+          {vehicles.map((v) => <option value={v.stock}>{vehicleTitle(v)} {v.trim} ({money(v.price)})</option>)}
+        </select>
+      </div>
+
+      <fieldset>
+        <legend>About You</legend>
+        <div class="form-grid">
+          <div><label for="f-first">First name <span class="req">*</span></label><input id="f-first" required autocomplete="given-name" /></div>
+          <div><label for="f-last">Last name <span class="req">*</span></label><input id="f-last" required autocomplete="family-name" /></div>
+          <div><label for="f-phone">Phone <span class="req">*</span></label><input id="f-phone" type="tel" required autocomplete="tel" /></div>
+          <div><label for="f-email">Email <span class="req">*</span></label><input id="f-email" type="email" required autocomplete="email" /></div>
+          <div class="full"><label for="f-addr">Street address <span class="req">*</span></label><input id="f-addr" required autocomplete="street-address" /></div>
+          <div><label for="f-city">City <span class="req">*</span></label><input id="f-city" required autocomplete="address-level2" /></div>
+          <div class="two">
+            <div><label for="f-state">State</label><input id="f-state" value="WI" autocomplete="address-level1" /></div>
+            <div><label for="f-zip">ZIP <span class="req">*</span></label><input id="f-zip" required inputmode="numeric" autocomplete="postal-code" /></div>
+          </div>
+          <div>
+            <label for="f-housing">Do you rent or own?</label>
+            <select id="f-housing"><option>Rent</option><option>Own</option><option>Live with family</option><option>Other</option></select>
+          </div>
+          <div><label for="f-housepay">Monthly rent / mortgage</label><input id="f-housepay" inputmode="decimal" placeholder="$" /></div>
+          <div class="full">
+            <label for="f-years">How long at this address?</label>
+            <select id="f-years"><option>Less than 1 year</option><option>1–2 years</option><option>2–5 years</option><option>5+ years</option></select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Work &amp; Income</legend>
+        <div class="form-grid">
+          <div><label for="f-employer">Employer <span class="req">*</span></label><input id="f-employer" required autocomplete="organization" /></div>
+          <div><label for="f-job">Job title</label><input id="f-job" autocomplete="organization-title" /></div>
+          <div><label for="f-income">Monthly income (before taxes) <span class="req">*</span></label><input id="f-income" required inputmode="decimal" placeholder="$" /></div>
+          <div>
+            <label for="f-jobyears">How long at this job?</label>
+            <select id="f-jobyears"><option>Less than 1 year</option><option>1–2 years</option><option>2–5 years</option><option>5+ years</option></select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your Purchase</legend>
+        <div class="form-grid">
+          <div><label for="f-down">Down payment</label><input id="f-down" inputmode="decimal" placeholder="$" /></div>
+          <div>
+            <label for="f-credit">How would you rate your credit?</label>
+            <select id="f-credit"><option>Excellent</option><option>Good</option><option>Fair</option><option>Rebuilding</option><option>Not sure</option></select>
+          </div>
+          <div>
+            <label for="f-trade">Do you have a trade-in?</label>
+            <select id="f-trade"><option>No</option><option>Yes</option></select>
+          </div>
+          <div><label for="f-tradeinfo">Trade-in year / make / model</label><input id="f-tradeinfo" /></div>
+          <div class="full"><label for="f-notes">Anything else we should know?</label><textarea id="f-notes"></textarea></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Consent</legend>
+        <label class="consent">
+          <input type="checkbox" required />
+          <span><strong>I give my consent</strong> to send this form to {site.name}, and for {site.name} to share it with its lending partners to look for financing for me. <Ph>Final wording to be written and approved by the client's attorney.</Ph></span>
+        </label>
+        <label class="consent" style="margin-top:.7rem">
+          <input type="checkbox" required />
+          <span>I agree that {site.name} may contact me by phone, text or email about my application. <Ph>Final wording to be approved.</Ph></span>
+        </label>
+        <p class="form-note" style="margin-top:.8rem">This form does not ask for your Social Security number. Our team may ask for more information in person or through a secure link before a lender can approve a loan.</p>
+      </fieldset>
+
+      <button class="btn btn-red btn-lg btn-block" type="submit">Send My Application</button>
+      <p class="form-success" role="status" style="margin-top:1rem">Thank you! (Preview only: this application was not sent anywhere. Secure delivery will be added before launch.)</p>
+    </form>
+
+    <aside class="fin-side">
+      <div class="card side-card">
+        <h3>How it works</h3>
+        <ol>
+          <li>Fill out this short form.</li>
+          <li>Our finance team reviews it and contacts you.</li>
+          <li>We shop your application to our lending partners.</li>
+          <li>Pick your car and drive home.</li>
+        </ol>
+      </div>
+      <div class="card side-card dark">
+        <h3>Questions?</h3>
+        <p>Call our sales team and we'll walk you through it.</p>
+        <a class="btn btn-gold btn-block" href={telHref(site.sales.phone)}>📞 <Ph>{site.sales.phone}</Ph></a>
+      </div>
+      <div class="card side-card">
+        <h3>Your information is safe</h3>
+        <p class="small">We only use your information to look for financing for you. <Ph>Privacy policy link to be added.</Ph></p>
+      </div>
+    </aside>
+  </section>
+</Base>
+
+<script define:vars={{ lookup }}>
+  window.__VEHICLES__ = lookup;
+</script>
+
+<script>
+  import { wirePreviewForms } from '../lib/forms';
+  wirePreviewForms();
+
+  type Car = { title: string; price: string; vin: string; img: string; href: string };
+  const lookup = (window as unknown as { __VEHICLES__: Record<string, Car> }).__VEHICLES__;
+  const box = document.getElementById('chosen')!;
+  const pick = document.getElementById('pick')!;
+  const sel = document.getElementById('f-vehicle') as HTMLSelectElement;
+
+  function choose(stock: string | null) {
+    const car = stock ? lookup[stock] : undefined;
+    if (!car || !stock) { box.hidden = true; pick.hidden = false; return; }
+    (document.getElementById('chosen-img') as HTMLImageElement).src = car.img;
+    document.getElementById('chosen-title')!.textContent = car.title;
+    document.getElementById('chosen-price')!.textContent = car.price;
+    document.getElementById('chosen-stock')!.textContent = stock;
+    (document.getElementById('chosen-link') as HTMLAnchorElement).href = car.href;
+    (document.getElementById('chosen-input') as HTMLInputElement).value = `${stock} | ${car.title} | ${car.vin}`;
+    box.hidden = false;
+    pick.hidden = true;
+  }
+  choose(new URLSearchParams(location.search).get('stock'));
+  sel.addEventListener('change', () => { if (sel.value) choose(sel.value); });
+</script>
+
+<style>
+  .fin-head { background: #fff; border-bottom: 1px solid var(--line); padding: 2.5rem 0 1.5rem; }
+  .fin { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 1.5rem; padding: 1.5rem 0 4rem; align-items: start; }
+  @media (max-width: 900px) { .fin { grid-template-columns: 1fr; } }
+  .fin-form { padding: 1.8rem; }
+  .chosen { display: flex; gap: 1rem; align-items: center; background: var(--bg); border-left: 4px solid var(--red); border-radius: 8px; padding: .8rem; margin-bottom: 1.5rem; }
+  .chosen img { width: 120px; height: 75px; object-fit: cover; border-radius: 6px; }
+  .chosen a { color: var(--red); font-weight: 600; }
+  .pick { margin-bottom: 1.5rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .side-card { padding: 1.4rem; margin-bottom: 1rem; }
+  .side-card ol { padding-left: 1.2rem; margin: 0; }
+  .side-card li { margin-bottom: .4rem; }
+  .side-card.dark { background: var(--ink); color: #fff; }
+  .side-card.dark .ph { color: #3d3300; }
+</style>

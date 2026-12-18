@@ -1,0 +1,115 @@
+---
+import Base from '../layouts/Base.astro';
+import Ph from '../components/Ph.astro';
+import { site, telHref } from '../data/site';
+
+// PLACEHOLDER service list (question 5): confirm with the client.
+const services = [
+  ['Collision Repair', 'From fender-benders to major accidents, we get your car back to pre-accident condition.'],
+  ['Paint & Refinishing', 'Computer color matching for a factory-quality finish.'],
+  ['Dent Repair', 'Door dings, hail damage and creases, including paintless dent repair.'],
+  ['Frame & Unibody', 'Frame straightening and measuring to factory specs.'],
+  ['Bumper Repair', 'Repair or replacement of cracked and scuffed bumpers.'],
+  ['Insurance Claims', 'We work with your insurance company and help with the paperwork.'],
+];
+---
+<Base title="Auto Body & Collision Repair" active="body-shop" description="Collision repair, paint, dents and insurance claims help in Milwaukee.">
+  <section class="bs-hero">
+    <div class="wrap">
+      <p class="eyebrow" style="color:var(--gold)">Royal Auto Body</p>
+      <h1>Auto Body &amp; Collision Repair</h1>
+      <p class="lead">Been in an accident? We'll handle the repair and help with your insurance claim.</p>
+      <div class="hero-actions">
+        <a class="btn btn-red btn-lg" href={telHref(site.bodyShop.phone)}>📞 Call <Ph>{site.bodyShop.phone}</Ph></a>
+        <a class="btn btn-outline-light btn-lg" href="#estimate">Request an Estimate</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <p class="eyebrow">What we do</p>
+      <h2>Our Services <Ph>(list to be confirmed)</Ph></h2>
+      <div class="svc-grid">
+        {services.map(([t, d]) => (
+          <div class="card svc"><h3>{t}</h3><p>{d}</p></div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="wrap steps-wrap">
+      <h2>How It Works</h2>
+      <ol class="steps">
+        <li><strong>Call or send photos</strong><span>Tell us what happened, or upload photos below.</span></li>
+        <li><strong>Free estimate</strong><span>We look at the damage and give you a written estimate.</span></li>
+        <li><strong>Insurance</strong><span>We work with your insurance company for you.</span></li>
+        <li><strong>Repair &amp; pick up</strong><span>We repair it right and call you when it's ready.</span></li>
+      </ol>
+      <p class="muted small">We work with all major insurance companies. <Ph>Insurance partner logos to be added.</Ph></p>
+    </div>
+  </section>
+
+  <section class="section" id="estimate">
+    <div class="wrap est-grid">
+      <div>
+        <p class="eyebrow">Free estimate</p>
+        <h2>Request an Estimate</h2>
+        <p>Send us a few photos of the damage and we'll get back to you, usually within one business day.</p>
+        <p><strong>Prefer to talk?</strong> Call the body shop at <a href={telHref(site.bodyShop.phone)}><Ph>{site.bodyShop.phone}</Ph></a>.</p>
+        <table class="hours">
+          {site.bodyShop.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}
+        </table>
+      </div>
+      <form class="card est-form js-preview-form">
+        <div class="form-grid">
+          <div><label for="e-name">Name <span class="req">*</span></label><input id="e-name" required autocomplete="name" /></div>
+          <div><label for="e-phone">Phone <span class="req">*</span></label><input id="e-phone" type="tel" required autocomplete="tel" /></div>
+          <div class="full"><label for="e-email">Email</label><input id="e-email" type="email" autocomplete="email" /></div>
+          <div><label for="e-car">Vehicle (year, make, model) <span class="req">*</span></label><input id="e-car" required /></div>
+          <div>
+            <label for="e-ins">Going through insurance?</label>
+            <select id="e-ins"><option>Yes</option><option>No</option><option>Not sure</option></select>
+          </div>
+          <div class="full"><label for="e-desc">What happened?</label><textarea id="e-desc"></textarea></div>
+          <div class="full">
+            <label for="e-photos">Photos of the damage</label>
+            <input id="e-photos" type="file" accept="image/*" multiple />
+            <p class="form-note">Up to 10 photos. (Preview only: photos are not uploaded yet.)</p>
+          </div>
+          <div class="full">
+            <label class="consent">
+              <input type="checkbox" required />
+              <span>I agree that {site.name} may contact me by phone, text or email about my estimate. <Ph>Final wording to be approved.</Ph></span>
+            </label>
+          </div>
+          <div class="full"><button class="btn btn-red btn-block" type="submit">Send Estimate Request</button></div>
+        </div>
+        <p class="form-success" role="status">Thanks! (Preview only: this request was not sent anywhere.)</p>
+      </form>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { wirePreviewForms } from '../lib/forms';
+  wirePreviewForms();
+</script>
+
+<style>
+  .bs-hero { background: linear-gradient(120deg, #141414 0%, #2a0d0e 60%, var(--red) 140%); color: #fff; padding: 4.5rem 0; }
+  .lead { font-size: 1.2rem; color: #eee; max-width: 36rem; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.4rem; }
+  .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.2rem; margin-top: 1rem; }
+  .svc { padding: 1.4rem; border-top: 4px solid var(--red); }
+  .steps { list-style: none; counter-reset: s; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; margin: 1.2rem 0; }
+  .steps li { counter-increment: s; background: var(--bg); border-radius: var(--radius); padding: 1.3rem; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--red); color: #fff; font-weight: 700; margin-bottom: .6rem; }
+  .steps strong { display: block; font-size: 1.05rem; }
+  .steps span { color: var(--muted); font-size: .93rem; }
+  .est-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 2rem; align-items: start; }
+  @media (max-width: 860px) { .est-grid { grid-template-columns: 1fr; } }
+  .est-form { padding: 1.6rem; }
+  .hours td { padding: .15rem 1.2rem .15rem 0; }
+</style>

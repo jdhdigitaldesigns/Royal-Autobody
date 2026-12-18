@@ -1,0 +1,101 @@
+---
+import '../styles/global.css';
+import { site, telHref, fullAddress } from '../data/site';
+import Ph from '../components/Ph.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  active?: 'home' | 'inventory' | 'body-shop' | 'finance' | 'contact';
+}
+const { title, description = site.tagline, active } = Astro.props;
+const nav = [
+  { href: '/', label: 'Home', key: 'home' },
+  { href: '/inventory', label: 'Car Inventory', key: 'inventory' },
+  { href: '/body-shop', label: 'Body Shop', key: 'body-shop' },
+  { href: '/finance', label: 'Financing', key: 'finance' },
+  { href: '/#contact', label: 'Contact', key: 'contact' },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | {site.name}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" /><!-- preview only: remove at launch -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="preview-banner">
+      Website preview. <span class="ph-sample">Highlighted</span> items are placeholders until we get the real details.
+    </div>
+
+    <div class="topbar">
+      <div class="wrap topbar-inner">
+        <span>Body Shop: <a href={telHref(site.bodyShop.phone)}><Ph>{site.bodyShop.phone}</Ph></a></span>
+        <span>Sales: <a href={telHref(site.sales.phone)}><Ph>{site.sales.phone}</Ph></a></span>
+        <span class="hide-sm"><Ph>{fullAddress()}</Ph></span>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a href="/" class="logo" aria-label={`${site.name} home`}>
+          <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#141414"/><path d="M14 44 L18 22 L26 32 L32 18 L38 32 L46 22 L50 44 Z" fill="#c9a227"/></svg>
+          <span class="logo-text">Royal<span>Auto Body &amp; Sales</span></span>
+        </a>
+        <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">☰</button>
+        <nav id="main-nav" class="main-nav">
+          {nav.map((n) => (
+            <a href={n.href} class={active === n.key ? 'active' : ''}>{n.label}</a>
+          ))}
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <p class="footer-brand">Royal Auto Body</p>
+          <p>{site.tagline}</p>
+          <p><Ph>{fullAddress()}</Ph></p>
+        </div>
+        <div>
+          <p class="footer-h">Body Shop</p>
+          <p><a href={telHref(site.bodyShop.phone)}><Ph>{site.bodyShop.phone}</Ph></a></p>
+          {site.bodyShop.hours.map(([d, h]) => <p class="small"><Ph>{d}: {h}</Ph></p>)}
+        </div>
+        <div>
+          <p class="footer-h"><Ph>{site.salesName}</Ph></p>
+          <p><a href={telHref(site.sales.phone)}><Ph>{site.sales.phone}</Ph></a></p>
+          {site.sales.hours.map(([d, h]) => <p class="small"><Ph>{d}: {h}</Ph></p>)}
+        </div>
+        <div>
+          <p class="footer-h">Quick Links</p>
+          {nav.map((n) => <p><a href={n.href}>{n.label}</a></p>)}
+        </div>
+      </div>
+      <div class="wrap footer-bottom">
+        © {new Date().getFullYear()} Royal Auto Body. All rights reserved.
+      </div>
+    </footer>
+
+    <script>
+      const btn = document.querySelector<HTMLButtonElement>('.menu-btn');
+      const nav = document.getElementById('main-nav');
+      btn?.addEventListener('click', () => {
+        const open = nav!.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(open));
+      });
+    </script>
+  </body>
+</html>
