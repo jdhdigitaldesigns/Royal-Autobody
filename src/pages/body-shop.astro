@@ -1,32 +1,48 @@
 ---
 import Base from '../layouts/Base.astro';
 import Ph from '../components/Ph.astro';
+import BeforeAfter from '../components/BeforeAfter.astro';
 import { site, telHref } from '../data/site';
+import { repairs } from '../data/repairs';
 
 // PLACEHOLDER service list (question 5): confirm with the client.
 const services = [
   ['Collision Repair', 'From fender-benders to major accidents, we get your car back to pre-accident condition.'],
-  ['Paint & Refinishing', 'Computer color matching for a factory-quality finish.'],
-  ['Dent Repair', 'Door dings, hail damage and creases, including paintless dent repair.'],
+  ['Paint & Refinishing', 'Color matching for a factory-quality finish.'],
+  ['Dent Repair', 'Door dings, hail damage and creases.'],
   ['Frame & Unibody', 'Frame straightening and measuring to factory specs.'],
   ['Bumper Repair', 'Repair or replacement of cracked and scuffed bumpers.'],
   ['Insurance Claims', 'We work with your insurance company and help with the paperwork.'],
 ];
 ---
-<Base title="Auto Body & Collision Repair" active="body-shop" description="Collision repair, paint, dents and insurance claims help in Milwaukee.">
+<Base title="Auto Body & Collision Repair" active="body-shop" description="Collision repair, paint, dents and insurance claims help in Milwaukee, WI.">
   <section class="bs-hero">
-    <div class="wrap">
-      <p class="eyebrow" style="color:var(--gold)">Royal Auto Body</p>
+    <img src="/images/building-front.jpg" alt="Royal Auto Body and Sales shop entrance" />
+    <div class="bs-overlay"></div>
+    <div class="wrap bs-content">
+      <p class="eyebrow" style="color:#fff;opacity:.8">Royal Auto Body and Sales</p>
       <h1>Auto Body &amp; Collision Repair</h1>
-      <p class="lead">Been in an accident? We'll handle the repair and help with your insurance claim.</p>
+      <p class="lead">Been in an accident? We'll repair it right and help with your insurance claim.</p>
       <div class="hero-actions">
-        <a class="btn btn-red btn-lg" href={telHref(site.bodyShop.phone)}>📞 Call <Ph>{site.bodyShop.phone}</Ph></a>
-        <a class="btn btn-outline-light btn-lg" href="#estimate">Request an Estimate</a>
+        <a class="btn btn-red btn-lg" href={telHref()}>📞 Call <Ph>{site.phone}</Ph></a>
+        <a class="btn btn-white btn-lg" href="#estimate">Request an Estimate</a>
+        <a class="btn btn-outline-light btn-lg" href="#our-work">See Our Work</a>
       </div>
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="our-work">
+    <div class="wrap">
+      <p class="eyebrow">Our work</p>
+      <h2>Before &amp; After</h2>
+      <p class="muted">Real repairs from our shop. Tap a photo to see it larger.</p>
+      <div class="ba-grid">
+        {repairs.map((r) => <BeforeAfter {...r} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
     <div class="wrap">
       <p class="eyebrow">What we do</p>
       <h2>Our Services <Ph>(list to be confirmed)</Ph></h2>
@@ -38,8 +54,8 @@ const services = [
     </div>
   </section>
 
-  <section class="section section-alt">
-    <div class="wrap steps-wrap">
+  <section class="section">
+    <div class="wrap">
       <h2>How It Works</h2>
       <ol class="steps">
         <li><strong>Call or send photos</strong><span>Tell us what happened, or upload photos below.</span></li>
@@ -51,15 +67,15 @@ const services = [
     </div>
   </section>
 
-  <section class="section" id="estimate">
+  <section class="section section-alt" id="estimate">
     <div class="wrap est-grid">
       <div>
         <p class="eyebrow">Free estimate</p>
         <h2>Request an Estimate</h2>
         <p>Send us a few photos of the damage and we'll get back to you, usually within one business day.</p>
-        <p><strong>Prefer to talk?</strong> Call the body shop at <a href={telHref(site.bodyShop.phone)}><Ph>{site.bodyShop.phone}</Ph></a>.</p>
+        <p><strong>Prefer to talk?</strong> Call us at <a href={telHref()}><Ph>{site.phone}</Ph></a>.</p>
         <table class="hours">
-          {site.bodyShop.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}
+          {site.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}
         </table>
       </div>
       <form class="card est-form js-preview-form">
@@ -98,14 +114,18 @@ const services = [
 </script>
 
 <style>
-  .bs-hero { background: linear-gradient(120deg, #141414 0%, #2a0d0e 60%, var(--red) 140%); color: #fff; padding: 4.5rem 0; }
+  .bs-hero { position: relative; color: #fff; min-height: 460px; display: flex; align-items: center; overflow: hidden; }
+  .bs-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
+  .bs-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,16,51,.94) 0%, rgba(11,16,51,.75) 50%, rgba(11,16,51,.2) 100%); }
+  .bs-content { position: relative; padding: 4rem 0; }
   .lead { font-size: 1.2rem; color: #eee; max-width: 36rem; }
   .hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.4rem; }
+  .ba-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 1.3rem; margin-top: 1.2rem; }
   .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.2rem; margin-top: 1rem; }
   .svc { padding: 1.4rem; border-top: 4px solid var(--red); }
   .steps { list-style: none; counter-reset: s; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; margin: 1.2rem 0; }
-  .steps li { counter-increment: s; background: var(--bg); border-radius: var(--radius); padding: 1.3rem; }
-  .steps li::before { content: counter(s); display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--red); color: #fff; font-weight: 700; margin-bottom: .6rem; }
+  .steps li { counter-increment: s; background: #fff; box-shadow: var(--shadow); border-radius: var(--radius); padding: 1.3rem; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; margin-bottom: .6rem; }
   .steps strong { display: block; font-size: 1.05rem; }
   .steps span { color: var(--muted); font-size: .93rem; }
   .est-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 2rem; align-items: start; }

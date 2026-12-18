@@ -1,0 +1,35 @@
+---
+import Ph from './Ph.astro';
+interface Props { car: string; work: string; before: string; after: string }
+const { car, work, before, after } = Astro.props;
+---
+<figure class="ba card">
+  <div class="ba-pair">
+    <a href={before} target="_blank" rel="noopener" class="ba-img">
+      <img src={before} alt={`${car} before repair`} loading="lazy" />
+      <span class="ba-tag before">Before</span>
+    </a>
+    <a href={after} target="_blank" rel="noopener" class="ba-img">
+      <img src={after} alt={`${car} after repair`} loading="lazy" />
+      <span class="ba-tag after">After</span>
+    </a>
+  </div>
+  <figcaption>
+    <strong>{car}</strong>
+    <span><Ph>{work}</Ph></span>
+  </figcaption>
+</figure>
+
+<style>
+  .ba { overflow: hidden; margin: 0; }
+  .ba-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--navy); }
+  .ba-img { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; background: #ddd; }
+  .ba-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+  .ba-img:hover img { transform: scale(1.04); }
+  .ba-tag { position: absolute; left: .6rem; top: .6rem; color: #fff; font-weight: 800; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; padding: .25rem .6rem; border-radius: 4px; }
+  .ba-tag.before { background: var(--red); }
+  .ba-tag.after { background: #1d6a33; }
+  figcaption { padding: .9rem 1.1rem 1.1rem; display: grid; gap: .2rem; }
+  figcaption strong { font-family: var(--display); font-size: 1.15rem; letter-spacing: .02em; }
+  figcaption span { color: var(--muted); font-size: .92rem; }
+</style>

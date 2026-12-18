@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import Ph from '../components/Ph.astro';
+import { site, telHref, fullAddress, directionsUrl } from '../data/site';
+
+const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=16&output=embed`;
+---
+<Base title="Contact Us" active="contact" description="Call, visit or message Royal Auto Body and Sales in Milwaukee, WI.">
+  <section class="c-head">
+    <div class="wrap">
+      <h1>Contact Us</h1>
+      <p>Questions about a car, financing or a repair? We're here to help.</p>
+    </div>
+  </section>
+
+  <section class="wrap c-grid">
+    <div class="card c-info">
+      <h2>Visit or Call</h2>
+      <p><strong>Address</strong><br /><Ph>{fullAddress()}</Ph></p>
+      <p><strong>Phone</strong><br /><a href={telHref()}><Ph>{site.phone}</Ph></a></p>
+      <p><strong>Hours</strong></p>
+      <table class="hours">{site.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}</table>
+      <div class="c-actions">
+        <a class="btn btn-red" href={telHref()}>📞 Call Now</a>
+        <a class="btn btn-navy" href={directionsUrl()} target="_blank" rel="noopener">📍 Get Directions</a>
+      </div>
+      <iframe class="map" title="Map to Royal Auto Body and Sales" src={mapSrc} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+
+    <form class="card c-form js-preview-form">
+      <h2>Send Us a Message</h2>
+      <div class="form-grid">
+        <div><label for="c-first">First name <span class="req">*</span></label><input id="c-first" required autocomplete="given-name" /></div>
+        <div><label for="c-last">Last name <span class="req">*</span></label><input id="c-last" required autocomplete="family-name" /></div>
+        <div><label for="c-phone">Phone <span class="req">*</span></label><input id="c-phone" type="tel" required autocomplete="tel" /></div>
+        <div><label for="c-email">Email</label><input id="c-email" type="email" autocomplete="email" /></div>
+        <div class="full">
+          <label for="c-topic">I have a question about</label>
+          <select id="c-topic"><option>Buying a car</option><option>Financing</option><option>Auto body / collision repair</option><option>Selling or trading in my car</option><option>Something else</option></select>
+        </div>
+        <div class="full"><label for="c-msg">Message</label><textarea id="c-msg"></textarea></div>
+        <div class="full">
+          <label class="consent">
+            <input type="checkbox" required />
+            <span>I agree that {site.name} may contact me by phone, text or email about my message. <Ph>Final wording to be approved.</Ph></span>
+          </label>
+        </div>
+        <div class="full"><button class="btn btn-red btn-block" type="submit">Send Message</button></div>
+      </div>
+      <p class="form-success" role="status">Thanks! (Preview only: this message was not sent anywhere.)</p>
+    </form>
+  </section>
+</Base>
+
+<script>
+  import { wirePreviewForms } from '../lib/forms';
+  wirePreviewForms();
+</script>
+
+<style>
+  .c-head { background: var(--navy); color: #fff; padding: 2.4rem 0 1.8rem; }
+  .c-head p { color: #c9cce0; margin: 0; }
+  .c-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5rem; padding: 1.5rem 0 4rem; align-items: start; }
+  @media (max-width: 860px) { .c-grid { grid-template-columns: 1fr; } }
+  .c-info, .c-form { padding: 1.6rem; }
+  .hours { border-collapse: collapse; margin-bottom: 1.2rem; }
+  .hours td { padding: .15rem 1.2rem .15rem 0; }
+  .c-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.2rem; }
+  .map { width: 100%; height: 260px; border: 0; border-radius: var(--radius); }
+</style>

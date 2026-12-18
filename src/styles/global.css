@@ -1,13 +1,16 @@
 :root {
-  --red: #b3191f;
-  --red-dark: #8e1217;
-  --ink: #141414;
-  --ink-2: #2a2a2a;
-  --gold: #c9a227;
-  --bg: #f5f5f3;
+  /* Brand: navy from the logo, red from the building's AUTO BODY sign */
+  --navy: #0b1033;
+  --navy-2: #182057;
+  --red: #c62032;
+  --red-dark: #9e1525;
+  --ink: #10132a;
+  --ink-2: #2a2d44;
+  --gold: #ffffff; /* old accent name, now white on navy */
+  --bg: #f3f4f8;
   --card: #ffffff;
-  --line: #e2e2de;
-  --muted: #62625f;
+  --line: #e1e3ea;
+  --muted: #5d6075;
   --radius: 10px;
   --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 20px rgba(0, 0, 0, .06);
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -43,8 +46,10 @@ p { margin: 0 0 .8em; }
 .btn-red:hover { background: var(--red-dark); }
 .btn-dark { background: var(--ink); color: #fff; }
 .btn-dark:hover { background: #000; }
-.btn-gold { background: var(--gold); color: var(--ink); }
-.btn-gold:hover { background: #b38e1c; }
+.btn-gold, .btn-white { background: #fff; color: var(--navy); }
+.btn-gold:hover, .btn-white:hover { background: #e7e9f2; }
+.btn-navy { background: var(--navy); color: #fff; }
+.btn-navy:hover { background: var(--navy-2); }
 .btn-outline { background: transparent; color: var(--ink); border-color: var(--ink); }
 .btn-outline:hover { background: var(--ink); color: #fff; }
 .btn-outline-light { background: transparent; color: #fff; border-color: #fff; }
@@ -53,36 +58,40 @@ p { margin: 0 0 .8em; }
 .btn-lg { padding: 1rem 1.7rem; font-size: 1.1rem; }
 
 /* Header */
-.topbar { background: var(--ink); color: #ddd; font-size: .85rem; }
-.topbar-inner { display: flex; gap: 1.5rem; padding: .45rem 0; flex-wrap: wrap; }
+.topbar { background: #05081f; color: #c9cce0; font-size: .85rem; }
+.topbar-inner { display: flex; gap: 1.4rem; padding: .45rem 0; flex-wrap: wrap; align-items: center; }
 .topbar a { color: #fff; text-decoration: none; font-weight: 600; }
-.site-header { background: #fff; border-bottom: 3px solid var(--red); position: sticky; top: 0; z-index: 50; }
-.header-inner { display: flex; align-items: center; justify-content: space-between; padding: .75rem 0; }
-.logo { display: flex; align-items: center; gap: .6rem; text-decoration: none; }
-.logo-text { font-family: var(--display); font-size: 1.6rem; font-weight: 700; text-transform: uppercase; line-height: 1; }
-.logo-text span { display: block; font-size: .72rem; letter-spacing: .14em; color: var(--red); margin-top: .15rem; }
-.main-nav { display: flex; gap: .3rem; }
-.main-nav a { text-decoration: none; font-weight: 600; padding: .55rem .8rem; border-radius: 6px; }
-.main-nav a:hover { background: var(--bg); }
-.main-nav a.active { color: var(--red); }
-.menu-btn { display: none; background: none; border: 0; font-size: 1.7rem; cursor: pointer; }
-@media (max-width: 860px) {
+.topbar .tb-right { margin-left: auto; }
+.site-header { background: var(--navy); border-bottom: 3px solid var(--red); position: sticky; top: 0; z-index: 50; }
+.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .55rem 0; }
+.logo { display: flex; align-items: center; text-decoration: none; }
+.logo img { height: 62px; width: auto; }
+.header-right { display: flex; align-items: center; gap: 1rem; }
+.main-nav { display: flex; gap: .2rem; }
+.main-nav a { color: #fff; text-decoration: none; font-weight: 600; padding: .55rem .8rem; border-radius: 6px; text-transform: uppercase; font-size: .9rem; letter-spacing: .04em; }
+.main-nav a:hover { background: var(--navy-2); }
+.main-nav a.active { box-shadow: inset 0 -3px 0 var(--red); border-radius: 0; }
+.header-call { white-space: nowrap; padding: .6rem 1rem; }
+.menu-btn { display: none; background: none; border: 0; font-size: 1.8rem; cursor: pointer; color: #fff; }
+@media (max-width: 960px) {
   .menu-btn { display: block; }
-  .main-nav { display: none; position: absolute; left: 0; right: 0; top: 100%; background: #fff; flex-direction: column; padding: .5rem 1rem 1rem; border-bottom: 3px solid var(--red); }
+  .header-call { display: none; }
+  .main-nav { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--navy); flex-direction: column; padding: .5rem 1rem 1rem; border-bottom: 3px solid var(--red); }
   .main-nav.open { display: flex; }
   .hide-sm { display: none; }
+  .logo img { height: 50px; }
 }
 
 /* Footer */
-.site-footer { background: var(--ink); color: #cfcfcf; padding-top: 3rem; margin-top: 0; }
+.site-footer { background: var(--navy); color: #cfcfcf; padding-top: 3rem; margin-top: 0; }
 .site-footer a { color: #fff; text-decoration: none; }
 .site-footer a:hover { text-decoration: underline; }
 .site-footer p { margin: 0 0 .4rem; }
 .site-footer .ph { color: #3d3300; }
 .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 2rem; }
 .footer-brand { font-family: var(--display); font-size: 1.5rem; text-transform: uppercase; color: #fff; }
-.footer-h { font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; }
-.footer-bottom { border-top: 1px solid #333; margin-top: 2.5rem; padding: 1.2rem 0; font-size: .85rem; color: #999; }
+.footer-h { font-weight: 700; color: #fff; opacity: .7; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; }
+.footer-bottom { border-top: 1px solid #262d63; margin-top: 2.5rem; padding: 1.2rem 0; font-size: .85rem; color: #999; }
 
 /* Cards & forms */
 .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -101,3 +110,8 @@ textarea { min-height: 110px; resize: vertical; }
 .form-success.show { display: block; }
 fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; }
 legend { font-family: var(--display); font-size: 1.2rem; text-transform: uppercase; margin-bottom: .8rem; padding: 0; }
+
+/* Sold vehicles */
+.sold-ribbon { position: absolute; top: 14px; left: -36px; transform: rotate(-35deg); background: var(--red); color: #fff; font-weight: 800; letter-spacing: .18em; padding: .3rem 3rem; font-size: .9rem; box-shadow: 0 2px 6px rgba(0,0,0,.3); z-index: 2; pointer-events: none; }
+.is-sold img.sold-dim { filter: grayscale(.6) brightness(.9); }
+.sold-tag { display: inline-block; background: var(--red); color: #fff; font-weight: 800; font-size: .75rem; letter-spacing: .12em; padding: .15rem .5rem; border-radius: 4px; vertical-align: middle; }

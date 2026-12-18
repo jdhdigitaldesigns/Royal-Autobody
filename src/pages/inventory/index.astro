@@ -1,206 +1,297 @@
 ---
 import Base from '../../layouts/Base.astro';
 import VehicleCard from '../../components/VehicleCard.astro';
-import { vehicles, BODY_TYPES, money, miles } from '../../data/vehicles';
+import VehicleRow from '../../components/VehicleRow.astro';
+import { vehicles, BODY_TYPES, money, miles, isSold } from '../../data/vehicles';
 import { photoUrl } from '../../lib/photos';
+import { filterAttrs } from '../../lib/filters';
 
-const makes = [...new Set(vehicles.map((v) => v.make))].sort();
-const counts = Object.fromEntries(BODY_TYPES.map((t) => [t, vehicles.filter((v) => v.body === t).length]));
+const count = (key: (v: (typeof vehicles)[number]) => string) => {
+  const m = new Map<string, number>();
+  vehicles.forEach((v) => m.set(key(v), (m.get(key(v)) ?? 0) + 1));
+  return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+};
+const groups = [
+  { name: 'body', label: 'Body Style', items: BODY_TYPES.map((t) => [t, vehicles.filter((v) => v.body === t).length] as [string, number]), open: true },
+  { name: 'make', label: 'Make', items: count((v) => v.make), open: true },
+  { name: 'color', label: 'Exterior Color', items: count((v) => v.colorGroup) },
+  { name: 'trans', label: 'Transmission', items: count((v) => v.transmissionType) },
+  { name: 'drive', label: 'Drivetrain', items: count((v) => v.drivetrain) },
+  { name: 'fuel', label: 'Fuel Type', items: count((v) => v.fuel) },
+];
+const years = [...new Set(vehicles.map((v) => v.year))].sort();
+const prices = [10000, 15000, 20000, 25000, 30000, 35000, 40000];
+const mileages = [30000, 50000, 75000, 100000, 150000];
+const available = vehicles.filter((v) => !isSold(v)).length;
 ---
-<Base title="Car Inventory" active="inventory" description="Browse every pre-owned car, truck and SUV on the lot.">
+<Base title="Used Car Inventory" active="inventory" description="Browse every pre-owned car, truck, SUV and van on our lot in Milwaukee, WI.">
   <section class="inv-head">
     <div class="wrap">
-      <p class="eyebrow">Pre-owned vehicles</p>
-      <h1>Car Inventory</h1>
-      <p class="muted">Every car on our lot, on one page. Filter by type, then tap a car for photos and full details.</p>
+      <h1>Used Cars in Milwaukee, WI</h1>
+      <p class="muted">{available} vehicles available now. Every car on our lot, on one page.</p>
     </div>
   </section>
 
-  <section class="wrap inv">
-    <div class="filters card">
-      <div class="type-filter" role="group" aria-label="Filter by vehicle type">
-        <button class="tchip active" data-type="all" aria-pressed="true">All <span>{vehicles.length}</span></button>
-        {BODY_TYPES.map((t) => (
-          <button class="tchip" data-type={t} aria-pressed="false">{t} <span>{counts[t]}</span></button>
-        ))}
+  <section class="wrap inv-layout">
+    <button class="btn btn-navy filters-toggle" aria-expanded="false" aria-controls="filters">☰ Filter &amp; Search</button>
+
+    <aside id="filters" class="filters card" aria-label="Filter vehicles">
+      <div class="f-block">
+        <label for="f-q">Search</label>
+        <input id="f-q" type="search" placeholder="e.g. 2018 Ford F-150" autocomplete="off" />
       </div>
-      <div class="filter-row">
-        <div>
-          <label for="f-make">Make</label>
-          <select id="f-make">
-            <option value="">All makes</option>
-            {makes.map((m) => <option>{m}</option>)}
-          </select>
+
+      <details open>
+        <summary>Price</summary>
+        <div class="range">
+          <select id="f-pmin" aria-label="Minimum price"><option value="">No min</option>{prices.map((p) => <option value={p}>{money(p)}</option>)}</select>
+          <span>to</span>
+          <select id="f-pmax" aria-label="Maximum price"><option value="">No max</option>{prices.map((p) => <option value={p}>{money(p)}</option>)}</select>
         </div>
-        <div>
-          <label for="f-price">Max price</label>
-          <select id="f-price">
-            <option value="">Any price</option>
-            <option value="15000">Under $15,000</option>
-            <option value="20000">Under $20,000</option>
-            <option value="25000">Under $25,000</option>
-            <option value="30000">Under $30,000</option>
-          </select>
+      </details>
+      <details open>
+        <summary>Year</summary>
+        <div class="range">
+          <select id="f-ymin" aria-label="Oldest year"><option value="">Any</option>{years.map((y) => <option>{y}</option>)}</select>
+          <span>to</span>
+          <select id="f-ymax" aria-label="Newest year"><option value="">Any</option>{years.map((y) => <option>{y}</option>)}</select>
         </div>
-        <div>
-          <label for="f-sort">Sort by</label>
+      </details>
+      <details>
+        <summary>Mileage</summary>
+        <select id="f-miles" aria-label="Maximum mileage"><option value="">Any mileage</option>{mileages.map((m) => <option value={m}>Under {miles(m)}</option>)}</select>
+      </details>
+
+      {groups.map((g) => (
+        <details open={g.open}>
+          <summary>{g.label}</summary>
+          <div class="checks">
+            {g.items.map(([val, n]) => (
+              <label class="chk"><input type="checkbox" name={g.name} value={val} /> <span>{val}</span> <em>{n}</em></label>
+            ))}
+          </div>
+        </details>
+      ))}
+
+      <div class="f-block">
+        <label class="chk"><input type="checkbox" id="f-sold" checked /> <span>Show sold vehicles</span></label>
+      </div>
+      <button class="btn btn-outline btn-block" id="reset" type="button">Reset filters</button>
+    </aside>
+
+    <div class="inv-main">
+      <div class="toolbar card">
+        <p class="result-count" aria-live="polite"><strong id="count">{vehicles.length}</strong> matches out of {vehicles.length} vehicles</p>
+        <div class="tb-controls">
+          <label for="f-sort" class="tb-label">Sort</label>
           <select id="f-sort">
             <option value="price-asc">Price: low to high</option>
             <option value="price-desc">Price: high to low</option>
             <option value="year-desc">Year: newest first</option>
+            <option value="year-asc">Year: oldest first</option>
             <option value="miles-asc">Mileage: lowest first</option>
+            <option value="make-asc">Make: A to Z</option>
           </select>
-        </div>
-        <div class="view-toggle" role="group" aria-label="View">
-          <span class="vt-label">View</span>
-          <button class="vt active" data-view="grid" aria-pressed="true">▦ Photos</button>
-          <button class="vt" data-view="table" aria-pressed="false">☰ Table</button>
+          <div class="view-toggle" role="group" aria-label="Layout">
+            <button class="vt active" data-view="list" aria-pressed="true" title="List">☰ List</button>
+            <button class="vt" data-view="grid" aria-pressed="false" title="Grid">▦ Grid</button>
+            <button class="vt" data-view="table" aria-pressed="false" title="Table">▤ Table</button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <p class="result-count" aria-live="polite"><strong id="count">{vehicles.length}</strong> vehicles found</p>
+      <div id="list" class="inv-list">
+        {vehicles.map((v) => <VehicleRow v={v} />)}
+      </div>
 
-    <div id="grid" class="inv-grid">
-      {vehicles.map((v) => <VehicleCard v={v} />)}
-    </div>
+      <div id="grid" class="inv-grid" hidden>
+        {vehicles.map((v) => <VehicleCard v={v} filterable />)}
+      </div>
 
-    <div id="table" class="table-wrap card" hidden>
-      <table class="inv-table">
-        <thead>
-          <tr>
-            <th></th><th>Year</th><th>Make</th><th>Model / Trim</th><th>Type</th>
-            <th class="num">Mileage</th><th class="num">Price</th><th>Stock #</th><th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {vehicles.map((v) => (
-            <tr data-body={v.body} data-make={v.make} data-price={v.price} data-year={v.year} data-miles={v.mileage}>
-              <td><a href={`/inventory/${v.slug}`}><img src={photoUrl(v, 1)} alt="" width="96" height="60" loading="lazy" /></a></td>
-              <td>{v.year}</td>
-              <td>{v.make}</td>
-              <td><a href={`/inventory/${v.slug}`}><strong>{v.model}</strong></a><br /><span class="small muted">{v.trim}</span></td>
-              <td>{v.body}</td>
-              <td class="num">{miles(v.mileage)}</td>
-              <td class="num price">{money(v.price)}</td>
-              <td>{v.stock}</td>
-              <td><a class="btn btn-dark tbtn" href={`/inventory/${v.slug}`}>View</a></td>
+      <div id="table" class="table-wrap card" hidden>
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th></th><th>Year</th><th>Make</th><th>Model / Trim</th><th>Body</th>
+              <th class="num">Mileage</th><th class="num">Price</th><th>Stock #</th><th>Status</th><th></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {vehicles.map((v) => (
+              <tr {...filterAttrs(v)} class:list={{ 'is-sold': isSold(v) }}>
+                <td><a href={`/inventory/${v.slug}`}><img class="sold-dim" src={photoUrl(v, 1)} alt="" width="96" height="60" loading="lazy" /></a></td>
+                <td>{v.year}</td>
+                <td>{v.make}</td>
+                <td><a href={`/inventory/${v.slug}`}><strong>{v.model}</strong></a><br /><span class="small muted">{v.trim}</span></td>
+                <td>{v.body}</td>
+                <td class="num">{miles(v.mileage)}</td>
+                <td class="num price">{money(v.price)}</td>
+                <td>{v.stock}</td>
+                <td>{isSold(v) ? <span class="sold-tag">SOLD</span> : <span class="avail">Available</span>}</td>
+                <td><a class="btn btn-navy tbtn" href={`/inventory/${v.slug}`}>View</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-    <p id="empty" class="empty card" hidden>No vehicles match those filters. <button class="linkish" id="reset">Clear filters</button></p>
-    <p class="small muted" style="margin-top:1.5rem">Preview: these are 16 sample vehicles (2 of each type). Real inventory will be added from the admin page.</p>
+      <p id="empty" class="empty card" hidden>No vehicles match those filters. <button class="linkish" id="reset2" type="button">Reset filters</button></p>
+      <p class="small muted" style="margin-top:1.5rem">Preview: these are 16 sample vehicles (2 of each body style; 2 are marked SOLD). Real inventory will come from the admin page or the inventory feed.</p>
+    </div>
   </section>
 </Base>
 
 <script>
-  const state = { type: 'all', make: '', price: 0, sort: 'price-asc', view: 'grid' };
-  const grid = document.getElementById('grid')!;
-  const tableWrap = document.getElementById('table')!;
-  const tbody = tableWrap.querySelector('tbody')!;
-  const countEl = document.getElementById('count')!;
-  const empty = document.getElementById('empty')!;
-  const chips = [...document.querySelectorAll<HTMLButtonElement>('.tchip')];
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const containers = [$('list'), $('grid'), $<HTMLElement>('table').querySelector('tbody') as HTMLElement];
+  const countEl = $('count');
+  const empty = $('empty');
+  const q = $<HTMLInputElement>('f-q');
+  const sel = (id: string) => $<HTMLSelectElement>(id);
+  const pmin = sel('f-pmin'), pmax = sel('f-pmax'), ymin = sel('f-ymin'), ymax = sel('f-ymax'), mmax = sel('f-miles'), sort = sel('f-sort');
+  const showSold = $<HTMLInputElement>('f-sold');
+  const boxes = [...document.querySelectorAll<HTMLInputElement>('.filters input[type=checkbox][name]')];
   const viewBtns = [...document.querySelectorAll<HTMLButtonElement>('.vt')];
-  const makeSel = document.getElementById('f-make') as HTMLSelectElement;
-  const priceSel = document.getElementById('f-price') as HTMLSelectElement;
-  const sortSel = document.getElementById('f-sort') as HTMLSelectElement;
+  let view = 'list';
 
+  // Read starting filters from the link (home page search, body-style links).
   const params = new URLSearchParams(location.search);
-  if (params.get('type') && chips.some((c) => c.dataset.type === params.get('type'))) state.type = params.get('type')!;
-  if (params.get('view') === 'table') state.view = 'table';
+  const startBody = params.get('body') || params.get('type');
+  boxes.forEach((b) => {
+    if ((b.name === 'body' && b.value === startBody) || (b.name === 'make' && b.value === params.get('make'))) b.checked = true;
+  });
+  if (params.get('q')) q.value = params.get('q')!;
+  if (params.get('maxprice')) pmax.value = params.get('maxprice')!;
+  if (['grid', 'table', 'list'].includes(params.get('view') || '')) view = params.get('view')!;
 
-  const matches = (el: HTMLElement) =>
-    (state.type === 'all' || el.dataset.body === state.type) &&
-    (!state.make || el.dataset.make === state.make) &&
-    (!state.price || Number(el.dataset.price) <= state.price);
+  const checked = (name: string) => boxes.filter((b) => b.name === name && b.checked).map((b) => b.value);
+  const num = (el: HTMLElement, k: string) => Number(el.dataset[k]);
 
-  const sorter = (a: HTMLElement, b: HTMLElement) => {
-    const n = (el: HTMLElement, k: string) => Number(el.dataset[k]);
-    switch (state.sort) {
-      case 'price-desc': return n(b, 'price') - n(a, 'price');
-      case 'year-desc': return n(b, 'year') - n(a, 'year');
-      case 'miles-asc': return n(a, 'miles') - n(b, 'miles');
-      default: return n(a, 'price') - n(b, 'price');
+  function matches(el: HTMLElement) {
+    const d = el.dataset;
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.some((w) => !d.text!.includes(w))) return false;
+    if (!showSold.checked && d.sold === '1') return false;
+    if (pmin.value && num(el, 'price') < +pmin.value) return false;
+    if (pmax.value && num(el, 'price') > +pmax.value) return false;
+    if (ymin.value && num(el, 'year') < +ymin.value) return false;
+    if (ymax.value && num(el, 'year') > +ymax.value) return false;
+    if (mmax.value && num(el, 'miles') > +mmax.value) return false;
+    for (const [name, key] of [['body', 'body'], ['make', 'make'], ['color', 'color'], ['trans', 'trans'], ['drive', 'drive'], ['fuel', 'fuel']]) {
+      const vals = checked(name);
+      if (vals.length && !vals.includes(d[key]!)) return false;
     }
-  };
+    return true;
+  }
+
+  function sorter(a: HTMLElement, b: HTMLElement) {
+    const sold = num(a, 'sold') - num(b, 'sold'); // sold cars always last
+    if (sold) return sold;
+    switch (sort.value) {
+      case 'price-desc': return num(b, 'price') - num(a, 'price');
+      case 'year-desc': return num(b, 'year') - num(a, 'year');
+      case 'year-asc': return num(a, 'year') - num(b, 'year');
+      case 'miles-asc': return num(a, 'miles') - num(b, 'miles');
+      case 'make-asc': return a.dataset.make!.localeCompare(b.dataset.make!);
+      default: return num(a, 'price') - num(b, 'price');
+    }
+  }
 
   function render() {
     let shown = 0;
-    for (const container of [grid, tbody]) {
-      const items = [...container.children] as HTMLElement[];
-      items.sort(sorter).forEach((el) => {
+    containers.forEach((c, i) => {
+      ([...c.children] as HTMLElement[]).sort(sorter).forEach((el) => {
         const ok = matches(el);
         el.hidden = !ok;
-        container.appendChild(el);
-        if (ok && container === grid) shown++;
+        c.appendChild(el);
+        if (ok && i === 0) shown++;
       });
-    }
+    });
     countEl.textContent = String(shown);
     empty.hidden = shown > 0;
-    grid.hidden = state.view !== 'grid' || shown === 0;
-    tableWrap.hidden = state.view !== 'table' || shown === 0;
-    chips.forEach((c) => {
-      const on = c.dataset.type === state.type;
-      c.classList.toggle('active', on);
-      c.setAttribute('aria-pressed', String(on));
-    });
+    $('list').hidden = view !== 'list' || !shown;
+    $('grid').hidden = view !== 'grid' || !shown;
+    $('table').hidden = view !== 'table' || !shown;
     viewBtns.forEach((b) => {
-      const on = b.dataset.view === state.view;
+      const on = b.dataset.view === view;
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    const url = new URL(location.href);
-    state.type === 'all' ? url.searchParams.delete('type') : url.searchParams.set('type', state.type);
-    state.view === 'grid' ? url.searchParams.delete('view') : url.searchParams.set('view', state.view);
-    history.replaceState(null, '', url);
   }
 
-  chips.forEach((c) => c.addEventListener('click', () => { state.type = c.dataset.type!; render(); }));
-  viewBtns.forEach((b) => b.addEventListener('click', () => { state.view = b.dataset.view!; render(); }));
-  makeSel.addEventListener('change', () => { state.make = makeSel.value; render(); });
-  priceSel.addEventListener('change', () => { state.price = Number(priceSel.value) || 0; render(); });
-  sortSel.addEventListener('change', () => { state.sort = sortSel.value; render(); });
-  document.getElementById('reset')!.addEventListener('click', () => {
-    Object.assign(state, { type: 'all', make: '', price: 0 });
-    makeSel.value = ''; priceSel.value = '';
+  function reset() {
+    boxes.forEach((b) => (b.checked = false));
+    [pmin, pmax, ymin, ymax, mmax].forEach((s) => (s.value = ''));
+    q.value = '';
+    showSold.checked = true;
+    history.replaceState(null, '', location.pathname);
     render();
+  }
+
+  document.querySelector('.filters')!.addEventListener('input', render);
+  document.querySelector('.filters')!.addEventListener('change', render);
+  sort.addEventListener('change', render);
+  viewBtns.forEach((b) => b.addEventListener('click', () => { view = b.dataset.view!; render(); }));
+  $('reset').addEventListener('click', reset);
+  $('reset2').addEventListener('click', reset);
+
+  const toggle = document.querySelector<HTMLButtonElement>('.filters-toggle')!;
+  toggle.addEventListener('click', () => {
+    const open = $('filters').classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
   });
   render();
 </script>
 
 <style>
-  .inv-head { background: #fff; border-bottom: 1px solid var(--line); padding: 2.5rem 0 1.5rem; }
-  .inv { padding: 1.5rem 0 4rem; }
-  .filters { padding: 1.2rem; margin-bottom: 1rem; }
-  .type-filter { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.1rem; }
-  .tchip { font: inherit; font-weight: 700; padding: .55rem 1rem; border-radius: 999px; border: 2px solid var(--line); background: #fff; cursor: pointer; }
-  .tchip span { font-weight: 600; font-size: .78rem; background: var(--bg); padding: .05rem .45rem; border-radius: 999px; margin-left: .2rem; }
-  .tchip:hover { border-color: var(--ink); }
-  .tchip.active { background: var(--red); border-color: var(--red); color: #fff; }
-  .tchip.active span { background: rgba(255,255,255,.25); }
-  .filter-row { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)) auto; gap: 1rem; align-items: end; }
-  @media (max-width: 800px) { .filter-row { grid-template-columns: 1fr 1fr; } }
-  .view-toggle { display: flex; align-items: center; gap: .3rem; }
-  .vt-label { font-weight: 600; font-size: .9rem; margin-right: .3rem; }
-  .vt { font: inherit; font-weight: 700; padding: .65rem .9rem; border: 2px solid var(--ink); background: #fff; cursor: pointer; border-radius: 7px; }
-  .vt.active { background: var(--ink); color: #fff; }
-  .result-count { margin: 0 0 1rem; }
-  .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.2rem; }
+  .inv-head { background: var(--navy); color: #fff; padding: 2.2rem 0 1.6rem; }
+  .inv-head h1 { margin-bottom: .2rem; }
+  .inv-head .muted { color: #c9cce0; margin: 0; }
+  .inv-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 1.4rem; padding: 1.5rem 0 4rem; align-items: start; }
+  .filters { padding: 1rem; }
+  .filters-toggle { display: none; }
+  .f-block { padding: .4rem 0 .8rem; }
+  .filters details { border-top: 1px solid var(--line); padding: .55rem 0; }
+  .filters summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; align-items: center; padding: .2rem 0; }
+  .filters summary::-webkit-details-marker { display: none; }
+  .filters summary::after { content: '+'; font-size: 1.2rem; color: var(--muted); }
+  .filters details[open] summary::after { content: '–'; }
+  .range { display: grid; grid-template-columns: 1fr auto 1fr; gap: .4rem; align-items: center; margin-top: .4rem; }
+  .range select, .filters details > select { padding: .5rem; font-size: .9rem; margin-top: .4rem; }
+  .range select { margin-top: 0; }
+  .checks { display: grid; gap: .15rem; margin-top: .35rem; }
+  .chk { display: flex; align-items: center; gap: .5rem; font-weight: 500; font-size: .93rem; margin: 0; cursor: pointer; padding: .15rem 0; }
+  .chk input { width: 1.05rem; height: 1.05rem; flex: none; accent-color: var(--navy); }
+  .chk em { margin-left: auto; font-style: normal; font-size: .78rem; color: var(--muted); background: var(--bg); padding: 0 .45rem; border-radius: 999px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: .8rem 1rem; margin-bottom: 1rem; }
+  .result-count { margin: 0; }
+  .tb-controls { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  .tb-label { margin: 0; }
+  .tb-controls select { width: auto; padding: .5rem .6rem; }
+  .view-toggle { display: flex; gap: .25rem; }
+  .vt { font: inherit; font-weight: 700; font-size: .88rem; padding: .5rem .75rem; border: 2px solid var(--navy); background: #fff; color: var(--navy); cursor: pointer; border-radius: 7px; }
+  .vt.active { background: var(--navy); color: #fff; }
+  .inv-list { display: grid; gap: 1rem; }
+  .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.1rem; }
   .table-wrap { overflow-x: auto; }
-  .inv-table { width: 100%; border-collapse: collapse; font-size: .93rem; min-width: 820px; }
-  .inv-table th { text-align: left; background: var(--ink); color: #fff; padding: .7rem .8rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+  .inv-table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 860px; }
+  .inv-table th { text-align: left; background: var(--navy); color: #fff; padding: .7rem .8rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
   .inv-table td { padding: .55rem .8rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  .inv-table tbody tr:nth-child(even) { background: #fafaf8; }
-  .inv-table tbody tr:hover { background: #fff6f0; }
+  .inv-table tbody tr:nth-child(even) { background: #fafafd; }
+  .inv-table tbody tr:hover { background: #eef0f8; }
   .inv-table img { width: 96px; height: 60px; object-fit: cover; border-radius: 5px; }
   .inv-table a { text-decoration: none; }
   .num { text-align: right; white-space: nowrap; }
   .price { color: var(--red); font-weight: 700; }
+  .is-sold .price { color: var(--muted); }
+  .avail { color: #1d6a33; font-weight: 700; font-size: .85rem; }
   .tbtn { padding: .45rem .9rem; font-size: .85rem; }
   .empty { padding: 2rem; text-align: center; }
   .linkish { background: none; border: 0; color: var(--red); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+  @media (max-width: 900px) {
+    .inv-layout { grid-template-columns: 1fr; }
+    .filters-toggle { display: inline-flex; }
+    .filters { display: none; }
+    .filters.open { display: block; }
+  }
 </style>

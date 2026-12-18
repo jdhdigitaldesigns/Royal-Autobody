@@ -11,10 +11,10 @@ interface Props {
 const { title, description = site.tagline, active } = Astro.props;
 const nav = [
   { href: '/', label: 'Home', key: 'home' },
-  { href: '/inventory', label: 'Car Inventory', key: 'inventory' },
-  { href: '/body-shop', label: 'Body Shop', key: 'body-shop' },
+  { href: '/inventory', label: 'Inventory', key: 'inventory' },
+  { href: '/body-shop', label: 'Auto Body', key: 'body-shop' },
   { href: '/finance', label: 'Financing', key: 'finance' },
-  { href: '/#contact', label: 'Contact', key: 'contact' },
+  { href: '/contact', label: 'Contact Us', key: 'contact' },
 ];
 ---
 <!doctype html>
@@ -25,10 +25,15 @@ const nav = [
     <title>{title} | {site.name}</title>
     <meta name="description" content={description} />
     <meta name="robots" content="noindex" /><!-- preview only: remove at launch -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:title" content={`${title} | ${site.name}`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="/images/logo-navy.png" />
+    <meta name="theme-color" content="#0b1033" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div class="preview-banner">
@@ -37,24 +42,26 @@ const nav = [
 
     <div class="topbar">
       <div class="wrap topbar-inner">
-        <span>Body Shop: <a href={telHref(site.bodyShop.phone)}><Ph>{site.bodyShop.phone}</Ph></a></span>
-        <span>Sales: <a href={telHref(site.sales.phone)}><Ph>{site.sales.phone}</Ph></a></span>
-        <span class="hide-sm"><Ph>{fullAddress()}</Ph></span>
+        <span class="hide-sm">📍 <Ph>{fullAddress()}</Ph></span>
+        <span>📞 <a href={telHref()}><Ph>{site.phone}</Ph></a></span>
+        <span class="tb-right hide-sm">Pre-owned sales · Collision repair · Financing for all credit</span>
       </div>
     </div>
 
     <header class="site-header">
       <div class="wrap header-inner">
         <a href="/" class="logo" aria-label={`${site.name} home`}>
-          <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#141414"/><path d="M14 44 L18 22 L26 32 L32 18 L38 32 L46 22 L50 44 Z" fill="#c9a227"/></svg>
-          <span class="logo-text">Royal<span>Auto Body &amp; Sales</span></span>
+          <img src="/images/logo-white.png" alt="Royal Auto Body and Car Sales" width="147" height="104" />
         </a>
-        <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">☰</button>
-        <nav id="main-nav" class="main-nav">
-          {nav.map((n) => (
-            <a href={n.href} class={active === n.key ? 'active' : ''}>{n.label}</a>
-          ))}
-        </nav>
+        <div class="header-right">
+          <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">☰</button>
+          <nav id="main-nav" class="main-nav">
+            {nav.map((n) => (
+              <a href={n.href} class={active === n.key ? 'active' : ''}>{n.label}</a>
+            ))}
+          </nav>
+          <a class="btn btn-red header-call" href={telHref()}>📞 Call Us</a>
+        </div>
       </div>
     </header>
 
@@ -65,27 +72,26 @@ const nav = [
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <p class="footer-brand">Royal Auto Body</p>
+          <img src="/images/logo-white.png" alt="Royal Auto Body and Car Sales" width="147" height="104" style="height:80px;width:auto;margin-bottom:.8rem" />
           <p>{site.tagline}</p>
+        </div>
+        <div>
+          <p class="footer-h">Visit Us</p>
           <p><Ph>{fullAddress()}</Ph></p>
+          <p><a href={telHref()}><Ph>{site.phone}</Ph></a></p>
+          <p><a href={site.mapsUrl} target="_blank" rel="noopener">Get directions →</a></p>
         </div>
         <div>
-          <p class="footer-h">Body Shop</p>
-          <p><a href={telHref(site.bodyShop.phone)}><Ph>{site.bodyShop.phone}</Ph></a></p>
-          {site.bodyShop.hours.map(([d, h]) => <p class="small"><Ph>{d}: {h}</Ph></p>)}
+          <p class="footer-h">Hours</p>
+          {site.hours.map(([d, h]) => <p class="small"><Ph>{d}: {h}</Ph></p>)}
         </div>
         <div>
-          <p class="footer-h"><Ph>{site.salesName}</Ph></p>
-          <p><a href={telHref(site.sales.phone)}><Ph>{site.sales.phone}</Ph></a></p>
-          {site.sales.hours.map(([d, h]) => <p class="small"><Ph>{d}: {h}</Ph></p>)}
-        </div>
-        <div>
-          <p class="footer-h">Quick Links</p>
+          <p class="footer-h">Links</p>
           {nav.map((n) => <p><a href={n.href}>{n.label}</a></p>)}
         </div>
       </div>
       <div class="wrap footer-bottom">
-        © {new Date().getFullYear()} Royal Auto Body. All rights reserved.
+        © {new Date().getFullYear()} {site.name}. All rights reserved.
       </div>
     </footer>
 

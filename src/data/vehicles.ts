@@ -39,11 +39,18 @@ export interface Vehicle {
   seats: number;
   features: string[];
   description: string;
-  status: 'Available' | 'Pending' | 'Sold';
+  status: 'Available' | 'Sold';
   photoCount: number;
+  colorGroup: string;
+  transmissionType: 'Automatic' | 'Manual';
 }
 
-type Seed = Omit<Vehicle, 'slug' | 'stock' | 'vin' | 'status' | 'photoCount'>;
+type Seed = Omit<Vehicle, 'slug' | 'stock' | 'vin' | 'status' | 'photoCount' | 'colorGroup' | 'transmissionType'>;
+
+// Simple color names for the color filter, in the same order as the seeds.
+const COLOR_GROUPS = ['Gray', 'Silver', 'Red', 'White', 'Gray', 'Black', 'Blue', 'White', 'Blue', 'Gray', 'Red', 'Gray', 'Blue', 'Red', 'Green', 'White'];
+// Sample SOLD cars. Sold cars stay on the site, marked SOLD, until the client removes them.
+const SOLD_STOCK = new Set(['RA004', 'RA010']);
 
 const seeds: Seed[] = [
   {
@@ -181,16 +188,20 @@ const slugify = (s: string) =>
 
 export const vehicles: Vehicle[] = seeds.map((s, i) => {
   const n = String(i + 1).padStart(3, '0');
+  const stock = `RA${n}`;
   return {
     ...s,
-    stock: `RA${n}`,
+    stock,
     vin: `SAMPLEVIN00000${n}`, // 17 characters, clearly not a real VIN
     slug: slugify(`${s.year}-${s.make}-${s.model}-${s.trim}-ra${n}`),
-    status: 'Available',
+    status: SOLD_STOCK.has(stock) ? 'Sold' : 'Available',
     photoCount: 20,
+    colorGroup: COLOR_GROUPS[i] ?? 'Other',
+    transmissionType: /manual/i.test(s.transmission) ? 'Manual' : 'Automatic',
   };
 });
 
+export const isSold = (v: Vehicle) => v.status === 'Sold';
 export const vehicleTitle = (v: Vehicle) => `${v.year} ${v.make} ${v.model}`;
 export const money = (n: number) => '$' + n.toLocaleString('en-US');
 export const miles = (n: number) => n.toLocaleString('en-US') + ' mi';

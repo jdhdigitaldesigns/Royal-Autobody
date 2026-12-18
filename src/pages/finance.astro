@@ -1,13 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import Ph from '../components/Ph.astro';
-import { vehicles, vehicleTitle, money } from '../data/vehicles';
+import { vehicles, vehicleTitle, money, isSold } from '../data/vehicles';
 import { site, telHref } from '../data/site';
 import { photoUrl } from '../lib/photos';
 
 // Small lookup so the form can show the car the customer came from (?stock=RA001).
 const lookup = Object.fromEntries(
-  vehicles.map((v) => [v.stock, { title: `${vehicleTitle(v)} ${v.trim}`, price: money(v.price), vin: v.vin, img: photoUrl(v, 1), href: `/inventory/${v.slug}` }]),
+  vehicles.filter((v) => !isSold(v)).map((v) => [v.stock, { title: `${vehicleTitle(v)} ${v.trim}`, price: money(v.price), vin: v.vin, img: photoUrl(v, 1), href: `/inventory/${v.slug}` }]),
 );
 ---
 <Base title="Financing Application" active="finance" description="Get pre-qualified for financing on your next car.">
@@ -34,7 +34,7 @@ const lookup = Object.fromEntries(
         <label for="f-vehicle">Vehicle you're interested in</label>
         <select id="f-vehicle" name="vehicle_select">
           <option value="">Not sure yet / just getting pre-qualified</option>
-          {vehicles.map((v) => <option value={v.stock}>{vehicleTitle(v)} {v.trim} ({money(v.price)})</option>)}
+          {vehicles.filter((v) => !isSold(v)).map((v) => <option value={v.stock}>{vehicleTitle(v)} {v.trim} ({money(v.price)})</option>)}
         </select>
       </div>
 
@@ -123,7 +123,7 @@ const lookup = Object.fromEntries(
       <div class="card side-card dark">
         <h3>Questions?</h3>
         <p>Call our sales team and we'll walk you through it.</p>
-        <a class="btn btn-gold btn-block" href={telHref(site.sales.phone)}>📞 <Ph>{site.sales.phone}</Ph></a>
+        <a class="btn btn-white btn-block" href={telHref()}>📞 <Ph>{site.phone}</Ph></a>
       </div>
       <div class="card side-card">
         <h3>Your information is safe</h3>
@@ -176,6 +176,6 @@ const lookup = Object.fromEntries(
   .side-card { padding: 1.4rem; margin-bottom: 1rem; }
   .side-card ol { padding-left: 1.2rem; margin: 0; }
   .side-card li { margin-bottom: .4rem; }
-  .side-card.dark { background: var(--ink); color: #fff; }
+  .side-card.dark { background: var(--navy); color: #fff; }
   .side-card.dark .ph { color: #3d3300; }
 </style>

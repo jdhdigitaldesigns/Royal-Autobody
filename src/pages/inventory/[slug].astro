@@ -2,8 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import Ph from '../../components/Ph.astro';
 import VehicleCard from '../../components/VehicleCard.astro';
-import { vehicles, vehicleTitle, money, miles, type Vehicle } from '../../data/vehicles';
-import { site, telHref } from '../../data/site';
+import { vehicles, vehicleTitle, money, miles, isSold, type Vehicle } from '../../data/vehicles';
+import { site, telHref, directionsUrl } from '../../data/site';
 import { photoUrls } from '../../lib/photos';
 import { PHOTO_LABELS } from '../../lib/photo';
 
@@ -13,11 +13,12 @@ export function getStaticPaths() {
 
 const { v } = Astro.props as { v: Vehicle };
 const title = vehicleTitle(v);
+const sold = isSold(v);
 const photos = photoUrls(v);
 const specs: [string, string][] = [
-  ['Price', money(v.price)],
+  ['Price', sold ? `${money(v.price)} (SOLD)` : money(v.price)],
   ['Mileage', miles(v.mileage)],
-  ['Body type', v.body],
+  ['Body style', v.body],
   ['Year', String(v.year)],
   ['Make', v.make],
   ['Model', v.model],
@@ -34,62 +35,74 @@ const specs: [string, string][] = [
   ['VIN', v.vin],
   ['Status', v.status],
 ];
-const similar = vehicles.filter((o) => o.body === v.body && o.slug !== v.slug).slice(0, 1)
-  .concat(vehicles.filter((o) => o.body !== v.body).slice(0, 2));
+const available = vehicles.filter((o) => !isSold(o) && o.slug !== v.slug);
+const similar = [...available.filter((o) => o.body === v.body), ...available.filter((o) => o.body !== v.body)].slice(0, 3);
 ---
 <Base title={`${title} ${v.trim}`} active="inventory" description={`${title} ${v.trim}, ${miles(v.mileage)}, ${money(v.price)}. ${v.description}`}>
   <div class="wrap crumbs small"><a href="/inventory">← Back to all inventory</a> / {v.body} / {title}</div>
 
   <section class="wrap vdp">
     <div class="left-col">
-    <!-- LEFT: photo gallery -->
-    <div class="gallery">
-      <div class="main-photo card">
-        <img id="main-img" src={photos[0]} alt={`${title}: ${PHOTO_LABELS[0]}`} width="800" height="500" />
-        <button class="nav prev" aria-label="Previous photo">‹</button>
-        <button class="nav next" aria-label="Next photo">›</button>
-        <span class="counter"><span id="cur">1</span> / {photos.length}</span>
-      </div>
-      <div class="thumbs-wrap">
-        <button class="tscroll left" aria-label="Scroll thumbnails left">‹</button>
-        <div class="thumbs" id="thumbs">
-          {photos.map((src, i) => (
-            <button class={`thumb${i === 0 ? ' active' : ''}`} data-i={i} data-src={src} data-alt={`${title}: ${PHOTO_LABELS[i]}`} aria-label={`Photo ${i + 1}: ${PHOTO_LABELS[i]}`}>
-              <img src={src} alt="" width="120" height="75" loading="lazy" />
-            </button>
-          ))}
+      <!-- Photo gallery -->
+      <div class="gallery">
+        <div class:list={['main-photo card', { 'is-sold': sold }]}>
+          {sold && <span class="sold-ribbon big">SOLD</span>}
+          <img id="main-img" class="sold-dim" src={photos[0]} alt={`${title}: ${PHOTO_LABELS[0]}`} width="800" height="500" />
+          <button class="nav prev" aria-label="Previous photo">‹</button>
+          <button class="nav next" aria-label="Next photo">›</button>
+          <button class="fs" aria-label="View photos full screen" title="Full screen">⛶</button>
+          <span class="counter"><span id="cur">1</span> / {photos.length}</span>
         </div>
-        <button class="tscroll right" aria-label="Scroll thumbnails right">›</button>
+        <div class="thumbs-wrap">
+          <button class="tscroll left" aria-label="Scroll thumbnails left">‹</button>
+          <div class="thumbs" id="thumbs">
+            {photos.map((src, i) => (
+              <button class={`thumb${i === 0 ? ' active' : ''}`} data-i={i} data-src={src} data-alt={`${title}: ${PHOTO_LABELS[i]}`} aria-label={`Photo ${i + 1}: ${PHOTO_LABELS[i]}`}>
+                <img src={src} alt="" width="120" height="75" loading="lazy" />
+              </button>
+            ))}
+          </div>
+          <button class="tscroll right" aria-label="Scroll thumbnails right">›</button>
+        </div>
       </div>
-    </div>
-
 
       <!-- Inquiry form right under the vehicle -->
       <div class="card inquire" id="inquire">
-        <h2>Interested in this {v.make} {v.model}?</h2>
-        <p class="muted">Send us a message and our sales team will get back to you. Want to talk now? Call <a href={telHref(site.sales.phone)}><Ph>{site.sales.phone}</Ph></a>.</p>
+        {sold ? (
+          <>
+            <h2>This {v.make} {v.model} has been sold</h2>
+            <p class="muted">Looking for something like it? Tell us what you want and we'll let you know when a similar vehicle comes in. Or call <a href={telHref()}><Ph>{site.phone}</Ph></a>.</p>
+          </>
+        ) : (
+          <>
+            <h2>Interested in this {v.make} {v.model}?</h2>
+            <p class="muted">Send us a message and we'll get back to you. Want to talk now? Call <a href={telHref()}><Ph>{site.phone}</Ph></a>.</p>
+          </>
+        )}
         <form class="js-preview-form">
           <input type="hidden" name="vehicle" value={`${v.stock} | ${title} ${v.trim} | ${v.vin}`} />
           <div class="vehicle-chip">
             <img src={photos[0]} alt="" width="96" height="60" />
-            <div><strong>{title} {v.trim}</strong><br /><span class="small muted">Stock #{v.stock} · {money(v.price)}</span></div>
+            <div><strong>{title} {v.trim}</strong> {sold && <span class="sold-tag">SOLD</span>}<br /><span class="small muted">Stock #{v.stock} · {money(v.price)}</span></div>
           </div>
           <div class="form-grid">
             <div><label for="i-first">First name <span class="req">*</span></label><input id="i-first" required autocomplete="given-name" /></div>
             <div><label for="i-last">Last name <span class="req">*</span></label><input id="i-last" required autocomplete="family-name" /></div>
             <div><label for="i-phone">Phone <span class="req">*</span></label><input id="i-phone" type="tel" required autocomplete="tel" /></div>
             <div><label for="i-email">Email</label><input id="i-email" type="email" autocomplete="email" /></div>
-            <div class="full">
-              <label for="i-want">I'd like to</label>
-              <select id="i-want">
-                <option>Check if it's still available</option>
-                <option>Schedule a test drive</option>
-                <option>Make an offer</option>
-                <option>Ask about my trade-in</option>
-                <option>Something else</option>
-              </select>
-            </div>
-            <div class="full"><label for="i-msg">Message</label><textarea id="i-msg">I'm interested in the {title} {v.trim} (Stock #{v.stock}).</textarea></div>
+            {!sold && (
+              <div class="full">
+                <label for="i-want">I'd like to</label>
+                <select id="i-want">
+                  <option>Check if it's still available</option>
+                  <option>Schedule a test drive</option>
+                  <option>Make an offer</option>
+                  <option>Ask about my trade-in</option>
+                  <option>Something else</option>
+                </select>
+              </div>
+            )}
+            <div class="full"><label for="i-msg">Message</label><textarea id="i-msg">{sold ? `I'm looking for a vehicle similar to the ${title} ${v.trim}.` : `I'm interested in the ${title} ${v.trim} (Stock #${v.stock}).`}</textarea></div>
             <div class="full">
               <label class="consent">
                 <input type="checkbox" required />
@@ -97,40 +110,59 @@ const similar = vehicles.filter((o) => o.body === v.body && o.slug !== v.slug).s
               </label>
             </div>
             <div class="full form-buttons">
-              <button class="btn btn-red" type="submit">Send Inquiry</button>
-              <a class="btn btn-dark" href={`/finance?stock=${v.stock}`}>Want financing? Apply here →</a>
+              <button class="btn btn-red" type="submit">{sold ? 'Send Request' : 'Send Message'}</button>
+              {!sold && <a class="btn btn-navy" href={`/finance?stock=${v.stock}`}>Want financing? Get approved →</a>}
             </div>
           </div>
-          <p class="form-success" role="status">Thanks! (Preview only: this inquiry was not sent anywhere.)</p>
+          <p class="form-success" role="status">Thanks! (Preview only: this message was not sent anywhere.)</p>
         </form>
       </div>
 
       <div class="card desc">
-        <h2>About This Vehicle</h2>
-        <p>{v.description}</p>
-        <h3>Features &amp; Options</h3>
+        <h2>Installed Equipment &amp; Features</h2>
         <ul class="features">
           {v.features.map((f) => <li>{f}</li>)}
         </ul>
+        <h3>About This Vehicle</h3>
+        <p>{v.description}</p>
         <p class="small muted">Sample vehicle for the website preview. Details and photos are placeholders.</p>
       </div>
     </div>
 
-    <!-- RIGHT: all vehicle details -->
+    <!-- Right column: price, buttons, all details -->
     <aside class="details card">
       <p class="eyebrow">{v.body} · Stock #{v.stock}</p>
       <h1 class="vtitle">{title}</h1>
       <p class="vtrim">{v.trim}</p>
-      <p class="vprice">{money(v.price)}</p>
+      <div class:list={['price-box', { sold }]}>
+        <span class="pb-label">{sold ? 'Sold' : 'Our Price'}</span>
+        <span class="pb-price">{money(v.price)}</span>
+        {sold && <span class="sold-tag">SOLD</span>}
+      </div>
       <div class="quick">
         <div><strong>{miles(v.mileage)}</strong><span>Mileage</span></div>
         <div><strong>{v.drivetrain}</strong><span>Drivetrain</span></div>
         <div><strong>{v.mpgCity}/{v.mpgHwy}</strong><span>MPG</span></div>
       </div>
       <div class="cta">
-        <a class="btn btn-red btn-block btn-lg" href="#inquire">✉ Inquire About This Car</a>
-        <a class="btn btn-dark btn-block" href={`/finance?stock=${v.stock}`}>$ Apply for Financing</a>
-        <a class="btn btn-outline btn-block" href={telHref(site.sales.phone)}>📞 Call Sales: <Ph>{site.sales.phone}</Ph></a>
+        {sold ? (
+          <>
+            <a class="btn btn-navy btn-block btn-lg" href="/inventory">See Available Vehicles</a>
+            <a class="btn btn-red btn-block" href="#inquire">✉ Find Me One Like This</a>
+          </>
+        ) : (
+          <>
+            <a class="btn btn-red btn-block btn-lg" href="#inquire">✉ Message Us About This Car</a>
+            <a class="btn btn-navy btn-block" href={`/finance?stock=${v.stock}`}>$ Get Approved</a>
+          </>
+        )}
+        <a class="btn btn-outline btn-block" href={telHref()}>📞 Call <Ph>{site.phone}</Ph></a>
+        <div class="cta-row">
+          <a class="btn btn-outline" href={directionsUrl()} target="_blank" rel="noopener">📍 Directions</a>
+          <button class="btn btn-outline" id="print" type="button">🖨 Print</button>
+          <button class="btn btn-outline" id="share" type="button">🔗 Share</button>
+        </div>
+        <p class="share-note small muted" id="share-note" hidden>Link copied.</p>
       </div>
       <table class="spec-table">
         <tbody>
@@ -141,9 +173,17 @@ const similar = vehicles.filter((o) => o.body === v.body && o.slug !== v.slug).s
   </section>
 
   <section class="wrap similar">
-    <h2>You Might Also Like</h2>
+    <h2>{sold ? 'Available Vehicles You Might Like' : 'You Might Also Like'}</h2>
     <div class="sim-grid">{similar.map((o) => <VehicleCard v={o} />)}</div>
   </section>
+
+  <dialog id="lightbox" class="lightbox" aria-label="Photos">
+    <img id="lb-img" alt="" />
+    <button class="lb-close" aria-label="Close">✕</button>
+    <button class="nav prev lb-prev" aria-label="Previous photo">‹</button>
+    <button class="nav next lb-next" aria-label="Next photo">›</button>
+    <span class="counter lb-counter"><span id="lb-cur">1</span> / {photos.length}</span>
+  </dialog>
 </Base>
 
 <script>
@@ -154,22 +194,30 @@ const similar = vehicles.filter((o) => o.body === v.body && o.slug !== v.slug).s
   const cur = document.getElementById('cur')!;
   const strip = document.getElementById('thumbs')!;
   const thumbs = [...strip.querySelectorAll<HTMLButtonElement>('.thumb')];
+  const lb = document.getElementById('lightbox') as HTMLDialogElement;
+  const lbImg = document.getElementById('lb-img') as HTMLImageElement;
+  const lbCur = document.getElementById('lb-cur')!;
   let i = 0;
 
   function show(n: number) {
     i = (n + thumbs.length) % thumbs.length;
     const t = thumbs[i];
-    main.src = t.dataset.src!;
-    main.alt = t.dataset.alt!;
-    cur.textContent = String(i + 1);
+    main.src = lbImg.src = t.dataset.src!;
+    main.alt = lbImg.alt = t.dataset.alt!;
+    cur.textContent = lbCur.textContent = String(i + 1);
     thumbs.forEach((x, k) => x.classList.toggle('active', k === i));
-    t.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    strip.scrollTo({ left: t.offsetLeft - strip.clientWidth / 2 + t.clientWidth / 2, behavior: 'smooth' });
   }
   thumbs.forEach((t) => t.addEventListener('click', () => show(Number(t.dataset.i))));
-  document.querySelector('.nav.prev')!.addEventListener('click', () => show(i - 1));
-  document.querySelector('.nav.next')!.addEventListener('click', () => show(i + 1));
+  document.querySelectorAll('.nav.prev').forEach((b) => b.addEventListener('click', () => show(i - 1)));
+  document.querySelectorAll('.nav.next').forEach((b) => b.addEventListener('click', () => show(i + 1)));
   document.querySelector('.tscroll.left')!.addEventListener('click', () => strip.scrollBy({ left: -strip.clientWidth * 0.8, behavior: 'smooth' }));
   document.querySelector('.tscroll.right')!.addEventListener('click', () => strip.scrollBy({ left: strip.clientWidth * 0.8, behavior: 'smooth' }));
+  const openLb = () => { show(i); lb.showModal(); };
+  document.querySelector('.fs')!.addEventListener('click', openLb);
+  main.addEventListener('click', openLb);
+  document.querySelector('.lb-close')!.addEventListener('click', () => lb.close());
+  lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
   document.addEventListener('keydown', (e) => {
     if ((e.target as HTMLElement).closest('input, textarea, select')) return;
     if (e.key === 'ArrowLeft') show(i - 1);
@@ -177,12 +225,21 @@ const similar = vehicles.filter((o) => o.body === v.body && o.slug !== v.slug).s
   });
   // Swipe on phones
   let x0: number | null = null;
-  main.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-  main.addEventListener('touchend', (e) => {
-    if (x0 === null) return;
-    const dx = e.changedTouches[0].clientX - x0;
-    if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
-    x0 = null;
+  for (const el of [main, lbImg]) {
+    el.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
+      x0 = null;
+    });
+  }
+  document.getElementById('print')!.addEventListener('click', () => window.print());
+  document.getElementById('share')!.addEventListener('click', async () => {
+    const data = { title: document.title, url: location.href };
+    if (navigator.share) { try { await navigator.share(data); } catch {} return; }
+    await navigator.clipboard?.writeText(location.href);
+    document.getElementById('share-note')!.hidden = false;
   });
 </script>
 
@@ -190,21 +247,56 @@ const similar = vehicles.filter((o) => o.body === v.body && o.slug !== v.slug).s
   .crumbs { padding: 1rem 0; color: var(--muted); }
   .crumbs a { color: var(--red); font-weight: 600; text-decoration: none; }
   .vdp { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 1.5rem; align-items: start; }
-  @media (max-width: 960px) { .vdp { grid-template-columns: 1fr; } }
+  .left-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; }
+  .gallery { min-width: 0; }
   .main-photo { position: relative; overflow: hidden; aspect-ratio: 8 / 5; background: #ddd; }
-  .main-photo img { width: 100%; height: 100%; object-fit: cover; }
-  .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; }
+  .main-photo img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+  .sold-ribbon.big { top: 26px; left: -54px; font-size: 1.3rem; padding: .45rem 4.5rem; }
+  .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; z-index: 3; }
   .nav:hover { background: rgba(0,0,0,.8); }
   .prev { left: .8rem; } .next { right: .8rem; }
-  .counter { position: absolute; right: .8rem; bottom: .8rem; background: rgba(0,0,0,.65); color: #fff; font-size: .85rem; font-weight: 600; padding: .25rem .65rem; border-radius: 999px; }
+  .fs { position: absolute; right: .8rem; top: .8rem; width: 40px; height: 40px; border-radius: 8px; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 1.3rem; cursor: pointer; z-index: 3; }
+  .counter { position: absolute; right: .8rem; bottom: .8rem; background: rgba(0,0,0,.65); color: #fff; font-size: .85rem; font-weight: 600; padding: .25rem .65rem; border-radius: 999px; z-index: 3; }
   .thumbs-wrap { position: relative; display: flex; align-items: center; gap: .4rem; margin-top: .7rem; }
   .thumbs { display: flex; gap: .5rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; padding-bottom: .4rem; flex: 1; }
   .thumb { flex: 0 0 auto; width: 112px; aspect-ratio: 8 / 5; padding: 0; border: 3px solid transparent; border-radius: 6px; overflow: hidden; cursor: pointer; scroll-snap-align: start; background: #ddd; opacity: .75; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; }
   .thumb:hover { opacity: 1; }
   .thumb.active { border-color: var(--red); opacity: 1; }
-  .tscroll { flex: none; width: 34px; height: 70px; border: 0; border-radius: 6px; background: var(--ink); color: #fff; font-size: 1.5rem; cursor: pointer; }
-  .details { padding: 1.5rem; position: sticky; top: 90px; }
+  .tscroll { flex: none; width: 34px; height: 70px; border: 0; border-radius: 6px; background: var(--navy); color: #fff; font-size: 1.5rem; cursor: pointer; }
+  .details { padding: 1.5rem; position: sticky; top: 100px; }
+  .vtitle { font-size: 2rem; margin: 0; }
+  .vtrim { color: var(--muted); font-size: 1.05rem; margin: .1rem 0 .8rem; }
+  .price-box { background: var(--navy); color: #fff; border-radius: 10px; padding: .8rem 1rem; display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .pb-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; opacity: .8; font-weight: 700; }
+  .pb-price { font-family: var(--display); font-size: 2.3rem; font-weight: 600; line-height: 1; }
+  .price-box.sold { background: #4a4d63; }
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: 1rem; }
+  .quick div { background: var(--bg); border-radius: 8px; padding: .6rem; text-align: center; }
+  .quick strong { display: block; font-size: 1rem; }
+  .quick span { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .cta { display: grid; gap: .55rem; margin-bottom: 1.2rem; }
+  .cta-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+  .cta-row .btn { padding: .55rem .4rem; font-size: .85rem; }
+  .share-note { margin: 0; text-align: center; }
+  .spec-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .spec-table th, .spec-table td { padding: .5rem .2rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .spec-table th { color: var(--muted); font-weight: 600; width: 45%; }
+  .spec-table td { font-weight: 600; word-break: break-word; }
+  .inquire, .desc { padding: 1.6rem; }
+  .inquire { scroll-margin-top: 110px; }
+  .vehicle-chip { display: flex; gap: .8rem; align-items: center; background: var(--bg); border-radius: 8px; padding: .6rem; margin-bottom: 1rem; }
+  .vehicle-chip img { width: 96px; height: 60px; object-fit: cover; border-radius: 5px; }
+  .form-buttons { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .features { columns: 2; padding-left: 1.1rem; margin: 0 0 1.2rem; }
+  .features li { margin-bottom: .3rem; break-inside: avoid; }
+  .similar { padding: 3rem 0 4rem; }
+  .sim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.2rem; }
+  .lightbox { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; padding: 0; border: 0; background: #05081f; }
+  .lightbox[open] { display: grid; place-items: center; }
+  .lightbox::backdrop { background: rgba(0,0,0,.8); }
+  .lightbox img { width: min(92vw, 1400px); max-height: 86vh; object-fit: contain; }
+  .lb-close { position: absolute; top: 1rem; right: 1rem; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.15); color: #fff; font-size: 1.3rem; cursor: pointer; }
   @media (max-width: 960px) {
     .details { position: static; }
     /* Phones: photos, then price & details, then the inquiry form */
@@ -215,27 +307,10 @@ const similar = vehicles.filter((o) => o.body === v.body && o.slug !== v.slug).s
     .inquire { order: 3; }
     .desc { order: 4; }
   }
-  .vtitle { font-size: 2rem; margin: 0; }
-  .vtrim { color: var(--muted); font-size: 1.05rem; margin: .1rem 0 .4rem; }
-  .vprice { font-family: var(--display); font-size: 2.4rem; color: var(--red); margin: 0 0 .8rem; font-weight: 600; }
-  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: 1rem; }
-  .quick div { background: var(--bg); border-radius: 8px; padding: .6rem; text-align: center; }
-  .quick strong { display: block; font-size: 1rem; }
-  .quick span { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-  .cta { display: grid; gap: .55rem; margin-bottom: 1.2rem; }
-  .spec-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  .spec-table th, .spec-table td { padding: .5rem .2rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  .spec-table th { color: var(--muted); font-weight: 600; width: 45%; }
-  .spec-table td { font-weight: 600; word-break: break-word; }
-  .left-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; }
-  .gallery { min-width: 0; }
-  .inquire, .desc { padding: 1.6rem; }
-  .inquire { scroll-margin-top: 100px; }
-  .vehicle-chip { display: flex; gap: .8rem; align-items: center; background: var(--bg); border-radius: 8px; padding: .6rem; margin-bottom: 1rem; }
-  .vehicle-chip img { width: 96px; height: 60px; object-fit: cover; border-radius: 5px; }
-  .form-buttons { display: flex; flex-wrap: wrap; gap: .6rem; }
-  .features { columns: 2; padding-left: 1.1rem; margin: 0 0 1rem; }
-  .features li { margin-bottom: .3rem; break-inside: avoid; }
-  .similar { padding: 3rem 0 4rem; }
-  .sim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.2rem; }
+  @media print {
+    :global(.preview-banner), :global(.topbar), :global(.site-header), :global(.site-footer), .thumbs-wrap, .nav, .fs, .inquire, .similar, .cta, .crumbs { display: none !important; }
+    .vdp { display: block; }
+    .details { position: static; box-shadow: none; }
+    .main-photo { max-width: 600px; }
+  }
 </style>

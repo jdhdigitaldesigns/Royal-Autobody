@@ -2,90 +2,94 @@
 import Base from '../layouts/Base.astro';
 import Ph from '../components/Ph.astro';
 import VehicleCard from '../components/VehicleCard.astro';
+import BeforeAfter from '../components/BeforeAfter.astro';
 import { site, telHref, fullAddress } from '../data/site';
-import { vehicles, BODY_TYPES } from '../data/vehicles';
+import { vehicles, BODY_TYPES, money, isSold } from '../data/vehicles';
+import { repairs } from '../data/repairs';
 
-const featured = [vehicles[4], vehicles[6], vehicles[0], vehicles[2]];
+const available = vehicles.filter((v) => !isSold(v));
+const featured = [...available].sort((a, b) => b.year - a.year).slice(0, 8);
+const makes = [...new Set(vehicles.map((v) => v.make))].sort();
 const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=16&output=embed`;
 ---
-<Base title="Collision Repair & Pre-Owned Cars" active="home">
-  <!-- HERO: building photo + the two main calls to action -->
+<Base title="Used Cars & Collision Repair in Milwaukee" active="home">
+  <!-- HERO: the real lot photo, calls to action and quick search -->
   <section class="hero">
-    <img class="hero-bg" src="/building-placeholder.svg" alt="The Royal Auto Body building (placeholder image)" />
+    <img class="hero-bg" src="/images/building-lot.jpg" alt="Royal Auto Body and Sales lot with cars for sale" />
     <div class="hero-overlay"></div>
-    <span class="hero-photo-note ph">Placeholder: real building photo coming soon</span>
     <div class="wrap hero-content">
       <p class="eyebrow hero-eyebrow">Milwaukee, Wisconsin</p>
-      <h1>Royal Auto Body<br /><span>&amp; <Ph>{site.salesName}</Ph></span></h1>
+      <h1>Royal Auto Body <span>and Sales</span></h1>
       <p class="hero-lead">{site.tagline} Talk to a real person today.</p>
       <div class="hero-actions">
-        <a class="btn btn-red btn-lg" href={telHref(site.bodyShop.phone)}>📞 Call the Body Shop</a>
-        <a class="btn btn-gold btn-lg" href={telHref(site.sales.phone)}>📞 Call Car Sales</a>
-        <a class="btn btn-outline-light btn-lg" href="/inventory">Check Car Inventory →</a>
+        <a class="btn btn-red btn-lg" href="/inventory">View Inventory →</a>
+        <a class="btn btn-white btn-lg" href="/finance">Get Pre-Approved</a>
+        <a class="btn btn-outline-light btn-lg" href={telHref()}>📞 <Ph>{site.phone}</Ph></a>
       </div>
     </div>
   </section>
 
-  <!-- TWO BUSINESSES -->
+  <!-- Quick search, like the example dealer sites -->
+  <section class="wrap qs-wrap">
+    <form class="quick-search card" action="/inventory" method="get">
+      <div class="qs-field qs-q">
+        <label for="qs-q">Search inventory</label>
+        <input id="qs-q" name="q" type="search" placeholder="e.g. Silverado, RAV4, AWD" />
+      </div>
+      <div class="qs-field">
+        <label for="qs-make">Make</label>
+        <select id="qs-make" name="make"><option value="">Any make</option>{makes.map((m) => <option>{m}</option>)}</select>
+      </div>
+      <div class="qs-field">
+        <label for="qs-body">Body style</label>
+        <select id="qs-body" name="body"><option value="">Any style</option>{BODY_TYPES.map((t) => <option>{t}</option>)}</select>
+      </div>
+      <div class="qs-field">
+        <label for="qs-price">Max price</label>
+        <select id="qs-price" name="maxprice"><option value="">Any price</option>{[15000, 20000, 25000, 30000, 35000].map((p) => <option value={p}>{money(p)}</option>)}</select>
+      </div>
+      <button class="btn btn-red btn-lg" type="submit">Search</button>
+    </form>
+  </section>
+
+  <!-- WHAT WE DO -->
   <section class="section">
-    <div class="wrap split">
-      <div class="biz card">
-        <div class="biz-top biz-shop">
-          <h2>Auto Body &amp; Collision</h2>
-        </div>
-        <div class="biz-body">
-          <p>Accident repair, paint, dents and more. We help with your insurance claim from start to finish.</p>
-          <ul class="checks">
-            <li>Collision repair</li><li>Paint &amp; refinishing</li><li>Dent repair</li><li>Insurance claims help</li>
-          </ul>
-          <p class="small muted">Phone: <Ph>{site.bodyShop.phone}</Ph></p>
-          <div class="biz-actions">
-            <a class="btn btn-red" href={telHref(site.bodyShop.phone)}>Call the Body Shop</a>
-            <a class="btn btn-outline" href="/body-shop#estimate">Request an Estimate</a>
-          </div>
-        </div>
-      </div>
-      <div class="biz card">
-        <div class="biz-top biz-sales">
-          <h2>Pre-Owned Car Sales</h2>
-        </div>
-        <div class="biz-body">
-          <p>Hand-picked used cars, trucks and SUVs, inspected by our own shop. Financing help for every credit situation.</p>
-          <ul class="checks">
-            <li>Sedans, trucks, SUVs &amp; more</li><li>Inspected by our body shop</li><li>Financing help</li><li>Trade-ins welcome</li>
-          </ul>
-          <p class="small muted">Phone: <Ph>{site.sales.phone}</Ph></p>
-          <div class="biz-actions">
-            <a class="btn btn-dark" href="/inventory">Check Car Inventory</a>
-            <a class="btn btn-outline" href="/finance">Get Pre-Qualified</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- BROWSE BY TYPE -->
-  <section class="section section-alt">
     <div class="wrap">
-      <p class="eyebrow">Shop the lot</p>
-      <h2>Browse by Vehicle Type</h2>
-      <div class="types">
-        {BODY_TYPES.map((t) => (
-          <a class="type-chip" href={`/inventory?type=${encodeURIComponent(t)}`}>{t}</a>
-        ))}
+      <div class="why-grid">
+        <a class="why card" href="/inventory">
+          <span class="why-icon">🚗</span>
+          <h3>Quality Pre-Owned Cars</h3>
+          <p>Cars, trucks, SUVs and vans, inspected by our own body shop before they hit the lot.</p>
+          <span class="why-link">Browse inventory →</span>
+        </a>
+        <a class="why card" href="/finance">
+          <span class="why-icon">💵</span>
+          <h3>Financing for All Credit</h3>
+          <p>We work with lending partners to find a payment that fits your budget.</p>
+          <span class="why-link">Get pre-approved →</span>
+        </a>
+        <a class="why card" href="/body-shop">
+          <span class="why-icon">🛠️</span>
+          <h3>Collision Repair</h3>
+          <p>Accident repair, paint and dents. We help with your insurance claim from start to finish.</p>
+          <span class="why-link">Auto body services →</span>
+        </a>
       </div>
     </div>
   </section>
 
-  <!-- FEATURED CARS -->
-  <section class="section">
+  <!-- NEW ARRIVALS -->
+  <section class="section section-alt">
     <div class="wrap">
       <div class="row-head">
         <div>
-          <p class="eyebrow">Featured</p>
+          <p class="eyebrow">New arrivals</p>
           <h2>Cars Available Now</h2>
         </div>
-        <a class="btn btn-dark" href="/inventory">See All Inventory</a>
+        <a class="btn btn-navy" href="/inventory">See All {available.length} Vehicles</a>
+      </div>
+      <div class="types">
+        {BODY_TYPES.map((t) => <a class="type-chip" href={`/inventory?body=${encodeURIComponent(t)}`}>{t}</a>)}
       </div>
       <div class="grid4">
         {featured.map((v) => <VehicleCard v={v} />)}
@@ -94,104 +98,101 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
     </div>
   </section>
 
-  <!-- WHY US -->
-  <section class="section why">
-    <div class="wrap">
-      <h2>Why Royal?</h2>
-      <div class="why-grid">
-        <div><p class="why-n"><Ph>20+</Ph></p><p>Years serving Milwaukee</p></div>
-        <div><p class="why-n">2-in-1</p><p>Body shop and car lot in one place</p></div>
-        <div><p class="why-n">★ <Ph>4.8</Ph></p><p>Google rating</p></div>
-        <div><p class="why-n">All</p><p>Credit situations welcome</p></div>
+  <!-- AUTO BODY: before & after teaser -->
+  <section class="section">
+    <div class="wrap body-teaser">
+      <div>
+        <p class="eyebrow">Auto body &amp; collision</p>
+        <h2>See the Difference</h2>
+        <p>From scrapes and dents to major front-end collisions, our shop gets your car looking like nothing happened.</p>
+        <div class="bt-actions">
+          <a class="btn btn-navy" href="/body-shop#our-work">See More Before &amp; After</a>
+          <a class="btn btn-outline" href="/body-shop#estimate">Request an Estimate</a>
+        </div>
+      </div>
+      <BeforeAfter {...repairs[2]} />
+    </div>
+  </section>
+
+  <!-- FINANCING BANNER -->
+  <section class="fin-banner">
+    <div class="wrap fin-inner">
+      <div>
+        <h2>Get Pre-Approved Today</h2>
+        <p>Fill out one short form and we'll shop it to our lending partners. All credit situations welcome.</p>
+      </div>
+      <a class="btn btn-red btn-lg" href="/finance">Apply Now →</a>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="section section-alt">
+    <div class="wrap about">
+      <img src="/images/building-front.jpg" alt="Front of the Royal Auto Body and Sales building" class="about-img" loading="lazy" />
+      <div>
+        <p class="eyebrow">About us</p>
+        <h2>Your Neighborhood Body Shop and Car Lot</h2>
+        <p><Ph>Short story about the business to be supplied by the client: how long you've been open, who runs it, and what makes you different.</Ph></p>
+        <p>Because we run our own body shop, every car we sell is looked over by people who fix cars for a living.</p>
+        <a class="btn btn-navy" href="/contact">Visit Us</a>
       </div>
     </div>
   </section>
 
-  <!-- CONTACT -->
-  <section class="section section-alt" id="contact">
+  <!-- CONTACT STRIP -->
+  <section class="section" id="contact">
     <div class="wrap contact-grid">
       <div>
         <p class="eyebrow">Visit or call</p>
         <h2>Talk to Us</h2>
         <p><strong>Address:</strong> <Ph>{fullAddress()}</Ph><br />
           <a href={site.mapsUrl} target="_blank" rel="noopener">Get directions on Google Maps →</a></p>
-        <div class="hours">
-          <div>
-            <h3>Body Shop</h3>
-            <p><a href={telHref(site.bodyShop.phone)}><Ph>{site.bodyShop.phone}</Ph></a></p>
-            <table>{site.bodyShop.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}</table>
-          </div>
-          <div>
-            <h3>Car Sales</h3>
-            <p><a href={telHref(site.sales.phone)}><Ph>{site.sales.phone}</Ph></a></p>
-            <table>{site.sales.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}</table>
-          </div>
-        </div>
-        <iframe class="map" title="Map to Royal Auto Body" src={mapSrc} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <p><strong>Phone:</strong> <a href={telHref()}><Ph>{site.phone}</Ph></a></p>
+        <table class="hours">{site.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}</table>
+        <a class="btn btn-red" href="/contact">Send Us a Message</a>
       </div>
-      <div class="card contact-card">
-        <h3>Send Us a Message</h3>
-        <form class="js-preview-form">
-          <div class="form-grid">
-            <div><label for="c-name">Name <span class="req">*</span></label><input id="c-name" required autocomplete="name" /></div>
-            <div><label for="c-phone">Phone <span class="req">*</span></label><input id="c-phone" type="tel" required autocomplete="tel" /></div>
-            <div class="full"><label for="c-email">Email</label><input id="c-email" type="email" autocomplete="email" /></div>
-            <div class="full">
-              <label for="c-topic">I have a question about</label>
-              <select id="c-topic"><option>Body shop / repair</option><option>Buying a car</option><option>Financing</option><option>Something else</option></select>
-            </div>
-            <div class="full"><label for="c-msg">Message</label><textarea id="c-msg"></textarea></div>
-            <div class="full"><button class="btn btn-red btn-block" type="submit">Send Message</button></div>
-          </div>
-          <p class="form-success" role="status">Thanks! (Preview only: this message was not sent anywhere.)</p>
-        </form>
-      </div>
+      <iframe class="map" title="Map to Royal Auto Body and Sales" src={mapSrc} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
     </div>
   </section>
 </Base>
 
-<script>
-  import { wirePreviewForms } from '../lib/forms';
-  wirePreviewForms();
-</script>
-
 <style>
-  .hero { position: relative; min-height: 560px; display: flex; align-items: center; color: #fff; overflow: hidden; }
-  .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,10,10,.88) 0%, rgba(10,10,10,.65) 50%, rgba(10,10,10,.25) 100%); }
-  .hero-content { position: relative; padding: 4rem 0; }
-  .hero-photo-note { position: absolute; right: 1rem; bottom: 1rem; font-size: .8rem; z-index: 1; }
-  .hero-eyebrow { color: var(--gold); }
-  .hero h1 span { color: var(--gold); font-size: .6em; }
+  .hero { position: relative; min-height: 520px; display: flex; align-items: center; color: #fff; overflow: hidden; background: var(--navy); }
+  .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+  .hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,16,51,.92) 0%, rgba(11,16,51,.7) 45%, rgba(11,16,51,.2) 100%); }
+  .hero-content { position: relative; padding: 4rem 0 5.5rem; }
+  .hero-eyebrow { color: #fff; opacity: .8; }
+  .hero h1 span { display: block; font-size: .55em; letter-spacing: .12em; }
   .hero-lead { font-size: 1.2rem; max-width: 34rem; color: #eee; }
   .hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.6rem; }
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-  @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
-  .biz { overflow: hidden; }
-  .biz-top { padding: 1.3rem 1.6rem; color: #fff; }
-  .biz-top h2 { margin: 0; }
-  .biz-top .eyebrow { color: rgba(255,255,255,.75); }
-  .biz-shop { background: var(--red); }
-  .biz-sales { background: var(--ink); }
-  .biz-body { padding: 1.4rem 1.6rem 1.6rem; }
-  .checks { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
-  .checks li::before { content: '✓ '; color: var(--red); font-weight: 700; }
-  .biz-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-  .types { display: flex; flex-wrap: wrap; gap: .6rem; }
-  .type-chip { text-decoration: none; font-weight: 700; padding: .8rem 1.3rem; border: 2px solid var(--ink); border-radius: 999px; }
-  .type-chip:hover { background: var(--ink); color: #fff; }
-  .row-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
-  .grid4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.2rem; }
-  .why { background: var(--ink); color: #fff; }
-  .why h2 { text-align: center; margin-bottom: 2rem; }
-  .why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; text-align: center; }
-  .why-n { font-family: var(--display); font-size: 2.6rem; color: var(--gold); margin: 0; }
-  .contact-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2rem; align-items: start; }
-  @media (max-width: 900px) { .contact-grid { grid-template-columns: 1fr; } }
-  .hours { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 1.2rem 0; }
-  .hours h3 { margin-bottom: .2rem; }
-  .hours table { font-size: .9rem; border-collapse: collapse; }
-  .hours td { padding: .15rem 1rem .15rem 0; }
-  .map { width: 100%; height: 280px; border: 0; border-radius: var(--radius); }
-  .contact-card { padding: 1.6rem; }
+  .qs-wrap { position: relative; margin-top: -3rem; z-index: 2; }
+  .quick-search { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: .8rem; align-items: end; padding: 1.1rem 1.2rem; border-top: 4px solid var(--red); }
+  .qs-field label { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  @media (max-width: 900px) { .quick-search { grid-template-columns: 1fr 1fr; } .qs-q { grid-column: 1 / -1; } .quick-search .btn { grid-column: 1 / -1; } }
+  .why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.2rem; }
+  .why { padding: 1.6rem; text-decoration: none; border-top: 4px solid var(--navy); transition: transform .15s, box-shadow .15s; display: flex; flex-direction: column; }
+  .why:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(11,16,51,.12); }
+  .why-icon { font-size: 2rem; margin-bottom: .4rem; }
+  .why p { color: var(--muted); }
+  .why-link { margin-top: auto; color: var(--red); font-weight: 700; }
+  .row-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .types { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.3rem; }
+  .type-chip { text-decoration: none; font-weight: 700; font-size: .9rem; padding: .5rem 1rem; border: 2px solid var(--navy); border-radius: 999px; color: var(--navy); background: #fff; }
+  .type-chip:hover { background: var(--navy); color: #fff; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.2rem; }
+  .body-teaser { display: grid; grid-template-columns: 1fr 1.3fr; gap: 2.5rem; align-items: center; }
+  .bt-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
+  @media (max-width: 860px) { .body-teaser { grid-template-columns: 1fr; } }
+  .fin-banner { background: linear-gradient(110deg, var(--navy) 0%, var(--navy-2) 60%, var(--red) 140%); color: #fff; padding: 3rem 0; }
+  .fin-inner { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+  .fin-inner h2 { margin-bottom: .3rem; }
+  .fin-inner p { margin: 0; color: #dfe2f2; }
+  .about { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: center; }
+  .about-img { border-radius: var(--radius); box-shadow: var(--shadow); width: 100%; aspect-ratio: 5 / 3; object-fit: cover; }
+  @media (max-width: 860px) { .about { grid-template-columns: 1fr; } }
+  .contact-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem; align-items: start; }
+  @media (max-width: 860px) { .contact-grid { grid-template-columns: 1fr; } }
+  .hours { font-size: .95rem; border-collapse: collapse; margin: .6rem 0 1.2rem; }
+  .hours td { padding: .15rem 1.2rem .15rem 0; }
+  .map { width: 100%; height: 340px; border: 0; border-radius: var(--radius); }
 </style>
