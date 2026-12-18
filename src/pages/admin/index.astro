@@ -1,0 +1,309 @@
+---
+// DEMO of the owner's Inventory Manager. Nothing here changes the live website:
+// edits are kept in the visitor's own browser (localStorage) so the client can try it.
+import '../../styles/global.css';
+import { vehicles, BODY_TYPES } from '../../data/vehicles';
+import { photoUrls } from '../../lib/photos';
+import { site } from '../../data/site';
+
+const initial = vehicles.map((v, i) => ({
+  id: `v${i + 1}`,
+  status: v.status, stock: v.stock, vin: v.vin, year: v.year, make: v.make, model: v.model,
+  trim: v.trim, body: v.body, price: v.price, mileage: v.mileage, extColor: v.extColor,
+  intColor: v.intColor, engine: v.engine, transmission: v.transmission, drivetrain: v.drivetrain,
+  fuel: v.fuel, mpgCity: v.mpgCity, mpgHwy: v.mpgHwy, doors: v.doors, seats: v.seats,
+  description: v.description, features: v.features.join('\n'),
+  photos: photoUrls(v),
+  slug: v.slug,
+}));
+const config = { bodyTypes: [...BODY_TYPES], dealer: { name: site.name, phone: site.phone, domain: site.domain } };
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Inventory Manager (Demo) | {site.name}</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="adm">
+    <header class="adm-top">
+      <div class="adm-top-inner">
+        <a href="/" class="adm-logo"><img src="/images/logo-white.png" alt="Royal" width="85" height="60" /></a>
+        <div class="adm-title">
+          <strong>Inventory Manager</strong>
+          <span>Signed in as Owner <em>(demo)</em></span>
+        </div>
+        <a class="btn btn-white adm-view" href="/inventory" target="_blank" rel="noopener">View website ↗</a>
+      </div>
+    </header>
+
+    <div class="demo-note">
+      <strong>Demo only.</strong> This shows how the owner will manage inventory. Changes are saved in this browser only and
+      do <u>not</u> change the live website or send anything to CarGurus or Carsforsale.com.
+      <button class="linkish" id="reset-demo" type="button">Reset demo</button>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="inv" role="tab" aria-selected="true">🚗 Inventory</button>
+      <button class="tab" data-tab="io" role="tab" aria-selected="false">📄 Import / Export spreadsheet</button>
+      <button class="tab" data-tab="feeds" role="tab" aria-selected="false">🔄 Other sites (feeds)</button>
+    </nav>
+
+    <!-- INVENTORY SPREADSHEET -->
+    <section class="panel" id="tab-inv">
+      <div class="toolbar">
+        <button class="btn btn-red" id="add" type="button">＋ Add vehicle</button>
+        <input id="search" type="search" placeholder="Search stock #, VIN, make, model…" />
+        <select id="show">
+          <option value="all">All vehicles</option>
+          <option value="Available">Available only</option>
+          <option value="Sold">Sold only</option>
+        </select>
+        <span class="counts" id="counts"></span>
+        <span class="spacer"></span>
+        <span class="unsaved" id="unsaved" hidden></span>
+        <button class="btn btn-navy" id="publish" type="button">✓ Save &amp; publish to website</button>
+      </div>
+      <p class="hint">Click any cell to type. <kbd>Enter</kbd> moves down, <kbd>Tab</kbd> moves right. Changed cells turn yellow until you publish. Click a photo or <b>Edit</b> to open the full form and add photos.</p>
+      <div class="sheet-wrap">
+        <table class="sheet" id="sheet">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- IMPORT / EXPORT -->
+    <section class="panel" id="tab-io" hidden>
+      <div class="io-grid">
+        <div class="card io-card">
+          <h2>Upload a spreadsheet</h2>
+          <p>Fill in the template in <b>Excel</b> or <b>Google Sheets</b>, save it as <b>CSV</b>, and upload it here. Cars are matched by <b>Stock #</b>: existing cars are updated, new ones are added.</p>
+          <label class="drop" for="csv-file">
+            <span>📄 Choose a CSV file</span>
+            <input id="csv-file" type="file" accept=".csv,text/csv" />
+          </label>
+          <p class="io-result" id="csv-result" hidden></p>
+        </div>
+        <div class="card io-card">
+          <h2>Download</h2>
+          <p>Start from the blank template, or download everything that's on the website now to edit in Excel.</p>
+          <div class="io-buttons">
+            <button class="btn btn-navy" id="dl-template" type="button">⬇ Blank template (CSV)</button>
+            <button class="btn btn-outline" id="dl-all" type="button">⬇ Current inventory (CSV)</button>
+          </div>
+          <p class="small muted">Photos are added on the Inventory tab (or by phone), not in the spreadsheet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEEDS -->
+    <section class="panel" id="tab-feeds" hidden>
+      <p class="feeds-intro">Every time you publish, the website updates right away. Then, on a schedule, the website sends a file of your <b>available</b> cars to each listing site. <b>Sold cars stay on your website but are left out of these files</b>, so they come off the other sites automatically.</p>
+      <div class="feed-grid">
+        <div class="card feed">
+          <div class="feed-head"><h2>Carsforsale.com</h2><span class="pill wait">Waiting for FTP details</span></div>
+          <dl>
+            <dt>Sends</dt><dd>Every night at 2:00 AM, plus when you click <b>Send now</b></dd>
+            <dt>Method</dt><dd>File upload (FTP) using the login Carsforsale.com gives you</dd>
+            <dt>Cars in the next file</dt><dd id="cfs-count"></dd>
+            <dt>Last sent</dt><dd id="cfs-last">Never</dd>
+          </dl>
+          <div class="io-buttons">
+            <button class="btn btn-red" data-send="Carsforsale.com" type="button">Send now (demo)</button>
+            <button class="btn btn-outline" data-feed="carsforsale" type="button">⬇ Preview the file</button>
+          </div>
+        </div>
+        <div class="card feed">
+          <div class="feed-head"><h2>CarGurus</h2><span class="pill off">Not set up yet</span></div>
+          <dl>
+            <dt>Sends</dt><dd>Turns on when the CarGurus account is ready</dd>
+            <dt>Method</dt><dd>File upload (FTP) using the login CarGurus gives you</dd>
+            <dt>Cars in the next file</dt><dd id="cg-count"></dd>
+            <dt>Last sent</dt><dd id="cg-last">Never</dd>
+          </dl>
+          <div class="io-buttons">
+            <button class="btn btn-outline" data-feed="cargurus" type="button">⬇ Preview the file</button>
+          </div>
+        </div>
+      </div>
+      <div class="card log-card">
+        <h2>Activity</h2>
+        <ol class="log" id="log"></ol>
+      </div>
+    </section>
+
+    <!-- VEHICLE EDITOR -->
+    <dialog id="editor" class="editor" aria-label="Edit vehicle">
+      <form method="dialog" class="ed-inner" id="ed-form">
+        <div class="ed-head">
+          <h2 id="ed-title">Edit vehicle</h2>
+          <button class="ed-close" value="close" aria-label="Close">✕</button>
+        </div>
+        <div class="ed-body">
+          <div class="ed-left">
+            <h3>Photos <span class="muted small" id="ph-count"></span></h3>
+            <label class="drop big" id="drop" for="ph-file">
+              <span>📷 Drag photos here, or tap to choose</span>
+              <small>From your phone you can take new photos or pick from your camera roll. The first photo is the main photo.</small>
+              <input id="ph-file" type="file" accept="image/*" multiple />
+            </label>
+            <div class="ph-grid" id="ph-grid"></div>
+            <p class="small muted">Drag to reorder (or use ◀ ▶). Photos are shrunk automatically for fast loading. We recommend 20 or more.</p>
+            <h3>Details</h3>
+            <div class="ed-fields" id="ed-fields"></div>
+            <label for="ed-desc">Description</label>
+            <textarea id="ed-desc" rows="3"></textarea>
+            <label for="ed-feat" style="margin-top:.8rem">Features &amp; options <span class="muted small">(one per line)</span></label>
+            <textarea id="ed-feat" rows="5"></textarea>
+          </div>
+          <div class="ed-right">
+            <h3>How it will look on the website</h3>
+            <div class="pv card" id="pv"></div>
+            <div class="ed-actions">
+              <button class="btn btn-navy btn-block" value="close">Done</button>
+              <button class="btn btn-outline btn-block" id="ed-sold" type="button"></button>
+              <button class="btn btn-outline btn-block danger" id="ed-delete" type="button">🗑 Remove from website</button>
+            </div>
+            <p class="small muted">"Mark as sold" keeps the car on your website with a SOLD banner. "Remove" takes it off completely.</p>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <script define:vars={{ initial, config }}>
+      window.__ADMIN__ = { initial, config };
+    </script>
+    <script>
+      import { startAdmin } from '../../lib/admin';
+      startAdmin();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  body.adm { background: #eef0f6; }
+  .adm-top { background: var(--navy); color: #fff; border-bottom: 3px solid var(--red); }
+  .adm-top-inner { display: flex; align-items: center; gap: 1rem; padding: .5rem 1.2rem; }
+  .adm-logo img { height: 48px; width: auto; }
+  .adm-title { display: grid; line-height: 1.2; }
+  .adm-title strong { font-family: var(--display); font-size: 1.35rem; text-transform: uppercase; letter-spacing: .04em; }
+  .adm-title span { font-size: .8rem; opacity: .75; }
+  .adm-view { margin-left: auto; padding: .55rem .9rem; font-size: .9rem; }
+  .demo-note { background: #fff3b0; color: #3d3300; padding: .55rem 1.2rem; font-size: .88rem; border-bottom: 1px solid #e5d580; }
+  .demo-note .linkish { margin-left: .5rem; }
+  .linkish { background: none; border: 0; color: var(--red); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+  .tabs { display: flex; gap: .3rem; padding: .8rem 1.2rem 0; overflow-x: auto; }
+  .tab { font: inherit; font-weight: 700; border: 0; background: transparent; padding: .7rem 1.1rem; border-radius: 8px 8px 0 0; cursor: pointer; color: var(--muted); white-space: nowrap; }
+  .tab.active { background: #fff; color: var(--navy); box-shadow: 0 -2px 0 var(--red) inset; }
+  .panel { background: #fff; margin: 0 1.2rem 2rem; padding: 1rem 1.2rem 1.4rem; border-radius: 0 10px 10px 10px; box-shadow: var(--shadow); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .toolbar input[type=search] { width: 260px; }
+  .toolbar select { width: auto; }
+  .toolbar .btn { padding: .65rem 1rem; }
+  .counts { font-size: .88rem; color: var(--muted); }
+  .spacer { flex: 1; }
+  .unsaved { background: #fff3b0; color: #3d3300; font-weight: 700; font-size: .85rem; padding: .35rem .7rem; border-radius: 999px; }
+  .hint { font-size: .85rem; color: var(--muted); margin: .7rem 0; }
+  kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 .3rem; font-size: .8rem; }
+  .sheet-wrap { overflow: auto; max-height: 68vh; border: 1px solid var(--line); border-radius: 8px; }
+  .sheet { border-collapse: separate; border-spacing: 0; font-size: .86rem; min-width: 100%; }
+  .sheet th { position: sticky; top: 0; z-index: 2; background: var(--navy); color: #fff; text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; padding: .55rem .5rem; white-space: nowrap; }
+  .sheet th .req { color: #ff9aa5; }
+  .sheet td { border-bottom: 1px solid var(--line); border-right: 1px solid #f0f1f5; padding: 0; background: #fff; }
+  .sheet td.sticky, .sheet th.sticky { position: sticky; left: 0; z-index: 1; }
+  .sheet th.sticky { z-index: 3; }
+  .sheet td.sticky { background: #fff; box-shadow: 2px 0 0 var(--line); }
+  .sheet input, .sheet select { border: 0; border-radius: 0; padding: .5rem .45rem; font-size: .86rem; background: transparent; width: 100%; min-width: 100%; }
+  .sheet input:focus, .sheet select:focus { outline: 2px solid var(--navy); outline-offset: -2px; background: #f3f5ff; }
+  .sheet td.changed input, .sheet td.changed select { background: #fff6c7; }
+  .sheet td.invalid input, .sheet td.invalid select { background: #ffe1e4; box-shadow: inset 0 0 0 1px var(--red); }
+  .sheet tr.sold td { background: #f6f6f8; }
+  .sheet tr.sold td input { color: #7a7c8c; }
+  .sheet tr.new td.sticky { box-shadow: inset 4px 0 0 #1d6a33, 2px 0 0 var(--line); }
+  .sheet th.sticky { min-width: 118px; }
+  .ph-cell { display: flex; align-items: center; gap: .4rem; padding: .3rem .45rem; cursor: pointer; background: none; border: 0; font: inherit; min-width: 118px; white-space: nowrap; }
+  .ph-cell img { width: 64px; height: 40px; object-fit: cover; border-radius: 4px; background: #ddd; }
+  .ph-cell .noph { width: 64px; height: 40px; border-radius: 4px; background: #ffe1e4; color: var(--red); font-size: .65rem; font-weight: 700; display: grid; place-items: center; text-align: center; }
+  .ph-cell span { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+  .row-actions { display: flex; gap: .3rem; padding: .25rem .45rem; }
+  .row-actions button { font: inherit; font-size: .78rem; font-weight: 700; padding: .35rem .6rem; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; white-space: nowrap; }
+  .row-actions button:hover { border-color: var(--navy); }
+  .row-actions .del:hover { border-color: var(--red); color: var(--red); }
+  .io-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; padding-top: .4rem; }
+  .io-card { padding: 1.4rem; box-shadow: none; border: 1px solid var(--line); }
+  .io-buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin: .8rem 0; }
+  .drop { display: grid; place-items: center; gap: .3rem; text-align: center; border: 2px dashed #aab0cc; border-radius: 10px; padding: 1.4rem 1rem; cursor: pointer; background: #f7f8fc; font-weight: 700; color: var(--navy); }
+  .drop small { font-weight: 500; color: var(--muted); max-width: 30rem; }
+  .drop input { display: none; }
+  .drop.over { border-color: var(--red); background: #fff1f2; }
+  .io-result { background: #eaf6ec; border: 1px solid #b9dfc0; color: #1d5a2a; padding: .7rem 1rem; border-radius: 8px; }
+  .io-result.err { background: #ffe9eb; border-color: #f3b5bd; color: #8e1217; }
+  .feeds-intro { max-width: 60rem; }
+  .feed-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem; }
+  .feed { padding: 1.4rem; box-shadow: none; border: 1px solid var(--line); }
+  .feed-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+  .feed-head h2 { margin: 0; font-size: 1.4rem; }
+  .feed dl { display: grid; grid-template-columns: 150px 1fr; gap: .45rem .8rem; font-size: .92rem; }
+  .feed dt { color: var(--muted); font-weight: 600; }
+  .feed dd { margin: 0; }
+  .pill { font-size: .75rem; font-weight: 700; padding: .25rem .6rem; border-radius: 999px; white-space: nowrap; }
+  .pill.wait { background: #fff3b0; color: #3d3300; }
+  .pill.off { background: var(--bg); color: var(--muted); }
+  .pill.ok { background: #e2f4e6; color: #1d6a33; }
+  .log-card { padding: 1.2rem 1.4rem; box-shadow: none; border: 1px solid var(--line); margin-top: 1.2rem; }
+  .log-card h2 { font-size: 1.2rem; }
+  .log { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; font-size: .9rem; max-height: 260px; overflow: auto; }
+  .log li { display: flex; gap: .8rem; border-bottom: 1px solid var(--line); padding-bottom: .4rem; }
+  .log time { color: var(--muted); white-space: nowrap; font-size: .82rem; min-width: 8.5rem; }
+  .editor { width: min(1100px, 96vw); max-height: 94vh; padding: 0; border: 0; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .editor::backdrop { background: rgba(11,16,51,.6); }
+  .ed-inner { display: flex; flex-direction: column; max-height: 94vh; }
+  .ed-head { display: flex; justify-content: space-between; align-items: center; padding: .9rem 1.3rem; background: var(--navy); color: #fff; }
+  .ed-head h2 { margin: 0; font-size: 1.4rem; }
+  .ed-close { background: rgba(255,255,255,.15); border: 0; color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 1.1rem; cursor: pointer; }
+  .ed-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 1.4rem; padding: 1.2rem 1.3rem 1.4rem; overflow: auto; }
+  .ed-body h3 { font-size: 1.05rem; margin: .4rem 0 .6rem; }
+  .ed-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-bottom: .9rem; }
+  .ed-fields label { font-size: .78rem; margin-bottom: .2rem; }
+  .ed-fields input, .ed-fields select { padding: .5rem .55rem; font-size: .9rem; }
+  .ed-fields .invalid input, .ed-fields .invalid select { border-color: var(--red); background: #fff5f6; }
+  .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; margin: .8rem 0 .4rem; }
+  .pht { position: relative; border-radius: 8px; overflow: hidden; background: #ddd; aspect-ratio: 4 / 3; cursor: grab; border: 3px solid transparent; }
+  .pht.main { border-color: var(--red); }
+  .pht.dragging { opacity: .4; }
+  .pht.dropto { border-color: var(--navy); }
+  .pht img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .pht .n { position: absolute; left: .3rem; top: .3rem; background: rgba(11,16,51,.85); color: #fff; font-size: .7rem; font-weight: 700; padding: .05rem .4rem; border-radius: 4px; }
+  .pht.main .n { background: var(--red); }
+  .pht .tools { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; background: linear-gradient(transparent, rgba(0,0,0,.6)); padding: .2rem; }
+  .pht .tools button { background: rgba(255,255,255,.9); border: 0; border-radius: 4px; font-size: .72rem; font-weight: 700; padding: .15rem .4rem; cursor: pointer; }
+  .pht .tools .x { color: var(--red); }
+  .pv { overflow: hidden; margin-bottom: 1rem; }
+  .pv-img { position: relative; aspect-ratio: 8 / 5; background: #ddd; overflow: hidden; }
+  .pv-img img { width: 100%; height: 100%; object-fit: cover; }
+  .pv-body { padding: .8rem 1rem 1rem; }
+  .pv-body h4 { font-family: var(--display); font-size: 1.25rem; margin: 0; }
+  .pv-body .t { color: var(--muted); margin: 0 0 .3rem; font-size: .9rem; }
+  .pv-body .p { font-family: var(--display); color: var(--red); font-size: 1.5rem; margin: 0; }
+  .pv-body .m { font-size: .85rem; color: var(--muted); margin: 0; }
+  .ed-actions { display: grid; gap: .5rem; }
+  .danger:hover { border-color: var(--red); color: var(--red); background: #fff; }
+  .toast { position: fixed; left: 50%; bottom: 1.4rem; transform: translateX(-50%); background: var(--navy); color: #fff; padding: .85rem 1.2rem; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.3); z-index: 100; max-width: min(92vw, 640px); font-size: .92rem; }
+  .toast.err { background: var(--red); }
+  @media (max-width: 860px) {
+    .ed-body { grid-template-columns: 1fr; }
+    .ed-fields { grid-template-columns: 1fr 1fr; }
+    .panel { margin: 0 .5rem 1.5rem; padding: .8rem; }
+    .tabs { padding: .6rem .5rem 0; }
+    .toolbar input[type=search] { width: 100%; }
+    .adm-title span { display: none; }
+  }
+</style>

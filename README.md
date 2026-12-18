@@ -35,9 +35,15 @@ Placeholders show with a yellow highlight on the site.
 - A sold car stays on the site marked SOLD until the client removes it. Sold cars must be left out of
   the CarGurus / Carsforsale.com feeds.
 
+## Admin demo
+
+`/admin` is a working **demo** of the owner's Inventory Manager (spreadsheet editing, photo upload and
+reordering, mark sold / remove, CSV import/export, feed file preview). It saves only to the visitor's
+browser (localStorage) and changes nothing on the live site. Logic: `src/lib/admin.ts`.
+
 ## Not built yet (later steps)
 
-- Admin page for the client to add/edit/sell cars and upload photos or a CSV.
+- The real admin: owner login, database and photo storage behind the `/admin` demo, and site updates on publish.
 - Automatic inventory feeds to CarGurus and Carsforsale.com.
 - Secure delivery of form submissions to the shop.
 - Connecting the client's domain (the preview has `noindex` set so search engines skip it).
