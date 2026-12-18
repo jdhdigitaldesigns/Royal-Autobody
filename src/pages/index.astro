@@ -31,7 +31,6 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
     <div class="wrap split">
       <div class="biz card">
         <div class="biz-top biz-shop">
-          <p class="eyebrow">Business 1</p>
           <h2>Auto Body &amp; Collision</h2>
         </div>
         <div class="biz-body">
@@ -48,7 +47,6 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
       </div>
       <div class="biz card">
         <div class="biz-top biz-sales">
-          <p class="eyebrow">Business 2</p>
           <h2>Pre-Owned Car Sales</h2>
         </div>
         <div class="biz-body">
@@ -170,7 +168,7 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
   .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
   @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
   .biz { overflow: hidden; }
-  .biz-top { padding: 1.6rem 1.6rem 1.1rem; color: #fff; }
+  .biz-top { padding: 1.3rem 1.6rem; color: #fff; }
   .biz-top h2 { margin: 0; }
   .biz-top .eyebrow { color: rgba(255,255,255,.75); }
   .biz-shop { background: var(--red); }
