@@ -43,7 +43,7 @@ const nav = [
     <div class="topbar">
       <div class="wrap topbar-inner">
         <span class="hide-sm">📍 <Ph>{fullAddress()}</Ph></span>
-        <span>📞 <a href={telHref()}><Ph>{site.phone}</Ph></a></span>
+        <span>📞 <a href={telHref()}>{site.phone}</a></span>
         <span class="tb-right hide-sm">Pre-owned sales · Collision repair · Financing for all credit</span>
       </div>
     </div>
@@ -78,7 +78,7 @@ const nav = [
         <div>
           <p class="footer-h">Visit Us</p>
           <p><Ph>{fullAddress()}</Ph></p>
-          <p><a href={telHref()}><Ph>{site.phone}</Ph></a></p>
+          <p><a href={telHref()}>{site.phone}</a></p>
           <p><a href={site.mapsUrl} target="_blank" rel="noopener">Get directions →</a></p>
         </div>
         <div>

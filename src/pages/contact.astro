@@ -17,7 +17,7 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
     <div class="card c-info">
       <h2>Visit or Call</h2>
       <p><strong>Address</strong><br /><Ph>{fullAddress()}</Ph></p>
-      <p><strong>Phone</strong><br /><a href={telHref()}><Ph>{site.phone}</Ph></a></p>
+      <p><strong>Phone</strong><br /><a href={telHref()}>{site.phone}</a></p>
       <p><strong>Hours</strong></p>
       <table class="hours">{site.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}</table>
       <div class="c-actions">

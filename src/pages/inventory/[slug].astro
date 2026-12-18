@@ -71,12 +71,12 @@ const similar = [...available.filter((o) => o.body === v.body), ...available.fil
         {sold ? (
           <>
             <h2>This {v.make} {v.model} has been sold</h2>
-            <p class="muted">Looking for something like it? Tell us what you want and we'll let you know when a similar vehicle comes in. Or call <a href={telHref()}><Ph>{site.phone}</Ph></a>.</p>
+            <p class="muted">Looking for something like it? Tell us what you want and we'll let you know when a similar vehicle comes in. Or call <a href={telHref()}>{site.phone}</a>.</p>
           </>
         ) : (
           <>
             <h2>Interested in this {v.make} {v.model}?</h2>
-            <p class="muted">Send us a message and we'll get back to you. Want to talk now? Call <a href={telHref()}><Ph>{site.phone}</Ph></a>.</p>
+            <p class="muted">Send us a message and we'll get back to you. Want to talk now? Call <a href={telHref()}>{site.phone}</a>.</p>
           </>
         )}
         <form class="js-preview-form">
@@ -156,7 +156,7 @@ const similar = [...available.filter((o) => o.body === v.body), ...available.fil
             <a class="btn btn-navy btn-block" href={`/finance?stock=${v.stock}`}>$ Get Approved</a>
           </>
         )}
-        <a class="btn btn-outline btn-block" href={telHref()}>📞 Call <Ph>{site.phone}</Ph></a>
+        <a class="btn btn-outline btn-block" href={telHref()}>📞 Call {site.phone}</a>
         <div class="cta-row">
           <a class="btn btn-outline" href={directionsUrl()} target="_blank" rel="noopener">📍 Directions</a>
           <button class="btn btn-outline" id="print" type="button">🖨 Print</button>

@@ -24,7 +24,7 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
       <div class="hero-actions">
         <a class="btn btn-red btn-lg" href="/inventory">View Inventory →</a>
         <a class="btn btn-white btn-lg" href="/finance">Get Pre-Approved</a>
-        <a class="btn btn-outline-light btn-lg" href={telHref()}>📞 <Ph>{site.phone}</Ph></a>
+        <a class="btn btn-outline-light btn-lg" href={telHref()}>📞 {site.phone}</a>
       </div>
     </div>
   </section>
@@ -147,7 +147,7 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
         <h2>Talk to Us</h2>
         <p><strong>Address:</strong> <Ph>{fullAddress()}</Ph><br />
           <a href={site.mapsUrl} target="_blank" rel="noopener">Get directions on Google Maps →</a></p>
-        <p><strong>Phone:</strong> <a href={telHref()}><Ph>{site.phone}</Ph></a></p>
+        <p><strong>Phone:</strong> <a href={telHref()}>{site.phone}</a></p>
         <table class="hours">{site.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}</table>
         <a class="btn btn-red" href="/contact">Send Us a Message</a>
       </div>

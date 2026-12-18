@@ -6,7 +6,7 @@ export const site = {
   shortName: 'Royal Auto',
   tagline: 'Quality pre-owned cars and expert collision repair, all in one place.',
   domain: 'www.royalautomke.com', // client's domain, connected at launch
-  phone: '(414) 555-0100', // PLACEHOLDER: confirm the public phone number
+  phone: '(414) 350-3777',
   email: 'info@example.com', // PLACEHOLDER (question 3)
   address: {
     line1: '1234 S. Example St.', // PLACEHOLDER (question 2)

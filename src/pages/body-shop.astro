@@ -24,7 +24,7 @@ const services = [
       <h1>Auto Body &amp; Collision Repair</h1>
       <p class="lead">Been in an accident? We'll repair it right and help with your insurance claim.</p>
       <div class="hero-actions">
-        <a class="btn btn-red btn-lg" href={telHref()}>📞 Call <Ph>{site.phone}</Ph></a>
+        <a class="btn btn-red btn-lg" href={telHref()}>📞 Call {site.phone}</a>
         <a class="btn btn-white btn-lg" href="#estimate">Request an Estimate</a>
         <a class="btn btn-outline-light btn-lg" href="#our-work">See Our Work</a>
       </div>
@@ -73,7 +73,7 @@ const services = [
         <p class="eyebrow">Free estimate</p>
         <h2>Request an Estimate</h2>
         <p>Send us a few photos of the damage and we'll get back to you, usually within one business day.</p>
-        <p><strong>Prefer to talk?</strong> Call us at <a href={telHref()}><Ph>{site.phone}</Ph></a>.</p>
+        <p><strong>Prefer to talk?</strong> Call us at <a href={telHref()}>{site.phone}</a>.</p>
         <table class="hours">
           {site.hours.map(([d, h]) => <tr><td>{d}</td><td><Ph>{h}</Ph></td></tr>)}
         </table>
