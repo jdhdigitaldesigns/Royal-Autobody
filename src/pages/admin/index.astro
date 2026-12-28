@@ -16,7 +16,15 @@ const initial = vehicles.map((v, i) => ({
   photos: photoUrls(v),
   slug: v.slug,
 }));
-const config = { bodyTypes: [...BODY_TYPES], dealer: { name: site.name, phone: site.phone, domain: site.domain } };
+const config = {
+  bodyTypes: [...BODY_TYPES],
+  dealer: {
+    id: 'ROYALAUTO', // our own dealer ID (CarGurus accepts the ID from our system)
+    name: site.name, phone: site.phone, domain: site.domain, email: site.email,
+    street: site.address.line1, city: site.address.city, state: site.address.state, zip: site.address.zip,
+    lat: site.geo.lat, lng: site.geo.lng,
+  },
+};
 ---
 <!doctype html>
 <html lang="en">
@@ -123,7 +131,8 @@ const config = { bodyTypes: [...BODY_TYPES], dealer: { name: site.name, phone: s
           <div class="feed-head"><h2>CarGurus</h2><span class="pill off">Not set up yet</span></div>
           <dl>
             <dt>Sends</dt><dd>Turns on when the CarGurus account is ready</dd>
-            <dt>Method</dt><dd>File upload (FTP) using the login CarGurus gives you</dd>
+            <dt>Method</dt><dd>File upload (FTP) using the login CarGurus gives you, once or twice a day (their recommendation)</dd>
+            <dt>File layout</dt><dd>Built to CarGurus' published feed requirements: all required car and dealer fields, plus main photo, engine, interior color and location</dd>
             <dt>Cars in the next file</dt><dd id="cg-count"></dd>
             <dt>Last sent</dt><dd id="cg-last">Never</dd>
           </dl>

@@ -41,6 +41,14 @@ Placeholders show with a yellow highlight on the site.
 reordering, mark sold / remove, CSV import/export, feed file preview). It saves only to the visitor's
 browser (localStorage) and changes nothing on the live site. Logic: `src/lib/admin.ts`.
 
+Feed files (Other sites tab → Preview the file):
+- **CarGurus**: built to CarGurus' published requirements
+  (https://www.cargurus.com/Cars/inventorylisting/feedFileRequirements.action): one CSV with every
+  required car and dealer field plus the recommended optional ones. Still needed from the client: the
+  real street address, the lead email (Dealer CRM Email), and CarGurus' FTP login (kept in Vercel env
+  vars, never in this repo). `ROYALAUTO` is our own dealer ID, which CarGurus accepts.
+- **Carsforsale.com**: example layout until Carsforsale sends its column list.
+
 ## Not built yet (later steps)
 
 - The real admin: owner login, database and photo storage behind the `/admin` demo, and site updates on publish.

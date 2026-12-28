@@ -13,7 +13,11 @@ type State = { draft: Car[]; published: Car[]; log: { t: string; msg: string }[]
 type Col = { key: keyof Car; label: string; w: number; type?: 'number' | 'select'; options?: string[]; req?: boolean };
 
 const KEY = 'royal-admin-demo-v1';
-const { initial, config } = (window as any).__ADMIN__ as { initial: Car[]; config: { bodyTypes: string[]; dealer: { name: string; phone: string; domain: string } } };
+type Dealer = {
+  id: string; name: string; phone: string; domain: string; email: string;
+  street: string; city: string; state: string; zip: string; lat: number; lng: number;
+};
+const { initial, config } = (window as any).__ADMIN__ as { initial: Car[]; config: { bodyTypes: string[]; dealer: Dealer } };
 
 const COLS: Col[] = [
   { key: 'status', label: 'Status', w: 112, type: 'select', options: ['Available', 'Sold'] },
@@ -452,17 +456,58 @@ function importCSV(text: string) {
   refreshStatus();
 }
 
-function feedCSV() {
-  // Example layout. Each site sends its own column list; we match it exactly when we set up the feed.
+// Photo links as the listing sites will get them. Uploaded photos are saved as JPEGs at
+// /photos/{stock}/{n}.jpg; the sample (drawn) photos are mapped to that same path.
+const feedPhotos = (c: Car) => c.photos.map((p, i) =>
+  p.startsWith('data:') || p.endsWith('.svg') ? `https://${config.dealer.domain}/photos/${c.stock}/${i + 1}.jpg` : absUrl(p, c, i));
+const optionsList = (c: Car) => c.features.split('\n').map((f) => f.trim()).filter(Boolean);
+
+// CarGurus layout, from their feed requirements page
+// (cargurus.com/Cars/inventorylisting/feedFileRequirements.action).
+// One file holds the cars and the dealer details. Order and exact header names don't matter
+// to CarGurus, and extra columns are allowed, but every required field must be present.
+function carGurusFeed(cars: Car[]) {
+  const d = config.dealer;
+  const cols: [string, (c: Car) => unknown][] = [
+    // required car fields
+    ['VIN', (c) => c.vin], ['Make', (c) => c.make], ['Model', (c) => c.model], ['Year', (c) => c.year],
+    ['Trim', (c) => c.trim], ['Price', (c) => c.price], ['Mileage', (c) => c.mileage],
+    ['Image URLs', (c) => feedPhotos(c).join('|')], ['Exterior Color', (c) => c.extColor],
+    ['Dealer Comments', (c) => c.description], ['Stock Number', (c) => c.stock],
+    ['Transmission Type', (c) => c.transmission], ['Installed Options', (c) => optionsList(c).join(', ')],
+    // required dealer fields
+    ['Dealer ID', () => d.id], ['Dealer Name', () => d.name], ['Dealer Street Address', () => d.street],
+    ['Dealer City', () => d.city], ['Dealer State', () => d.state], ['Dealer ZIP', () => d.zip],
+    ['Dealer CRM Email', () => d.email],
+    // recommended optional fields
+    ['Main Image', (c) => feedPhotos(c)[0] ?? ''], ['Interior Color', (c) => c.intColor], ['Engine', (c) => c.engine],
+    ['Is New', () => 'N'], ['Certified', () => 'N'],
+    ['Dealer Latitude', () => d.lat], ['Dealer Longitude', () => d.lng],
+    ['Dealer Phone Number', () => d.phone], ['Dealer Website URL', () => `https://${d.domain}`],
+    // extras CarGurus allows; they help match the car to the right listing
+    ['Body Style', (c) => c.body], ['Drivetrain', (c) => c.drivetrain], ['Fuel Type', (c) => c.fuel],
+    ['Doors', (c) => c.doors], ['City MPG', (c) => c.mpgCity], ['Highway MPG', (c) => c.mpgHwy],
+  ];
+  return toCSV([cols.map(([h]) => h), ...cars.map((c) => cols.map(([, f]) => f(c)))]);
+}
+
+// Carsforsale.com: example layout until they send their column list; we match it when we set up the feed.
+function carsForSaleFeed(cars: Car[]) {
   const head = ['DealerName', 'DealerPhone', 'StockNumber', 'VIN', 'Year', 'Make', 'Model', 'Trim', 'BodyStyle', 'Price', 'Mileage',
     'ExteriorColor', 'InteriorColor', 'Engine', 'Transmission', 'Drivetrain', 'FuelType', 'CityMPG', 'HighwayMPG', 'Doors',
     'Description', 'Options', 'PhotoURLs'];
-  const rows = state.published.filter((c) => c.status === 'Available').map((c) => [
+  const rows = cars.map((c) => [
     config.dealer.name, config.dealer.phone, c.stock, c.vin, c.year, c.make, c.model, c.trim, c.body, c.price, c.mileage,
     c.extColor, c.intColor, c.engine, c.transmission, c.drivetrain, c.fuel, c.mpgCity, c.mpgHwy, c.doors,
-    c.description, c.features.split('\n').filter(Boolean).join('|'), c.photos.map((p, i) => absUrl(p, c, i)).join('|'),
+    c.description, optionsList(c).join('|'), feedPhotos(c).join('|'),
   ]);
   return toCSV([head, ...rows]);
+}
+
+// Only available cars go out; sold cars drop off the listing sites.
+function feedCSV(siteKey: string) {
+  const cars = state.published.filter((c) => c.status === 'Available');
+  return siteKey === 'cargurus' ? carGurusFeed(cars) : carsForSaleFeed(cars);
 }
 
 function wireIO() {
@@ -473,7 +518,7 @@ function wireIO() {
   const f = $<HTMLInputElement>('#csv-file');
   f.addEventListener('change', async () => { if (f.files?.[0]) importCSV(await f.files[0].text()); f.value = ''; });
   document.querySelectorAll<HTMLButtonElement>('[data-feed]').forEach((b) =>
-    b.addEventListener('click', () => download(`royalauto_${b.dataset.feed}_${stamp()}.csv`, feedCSV())));
+    b.addEventListener('click', () => download(`royalauto_${b.dataset.feed}_${stamp()}.csv`, feedCSV(b.dataset.feed!))));
   document.querySelectorAll<HTMLButtonElement>('[data-send]').forEach((b) =>
     b.addEventListener('click', () => {
       const site = b.dataset.send!;
