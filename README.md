@@ -54,5 +54,9 @@ Feed files (Other sites tab → Preview the file):
 - Real VINs, engine (Kicks, Corolla) and MPG for the 3 real cars (stock #0226-0228), which their Facebook listings leave out.
 - The real admin: owner login, database and photo storage behind the `/admin` demo, and site updates on publish.
 - Automatic inventory feeds to CarGurus and Carsforsale.com.
+- Admin **Settings → Listing sites** page, so the owner connects CarGurus and Carsforsale.com himself
+  and the FTP logins never pass through the developer: he enters server, username and password;
+  "Save & test" checks the connection; the password is stored encrypted, is never shown again
+  (only "saved"), and can be replaced at any time. The nightly feed upload reads it from there.
 - Secure delivery of form submissions to the shop.
 - Connecting the client's domain (the preview has `noindex` set so search engines skip it).
