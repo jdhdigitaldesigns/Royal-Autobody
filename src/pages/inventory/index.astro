@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import VehicleCard from '../../components/VehicleCard.astro';
 import VehicleRow from '../../components/VehicleRow.astro';
-import { vehicles, BODY_TYPES, money, miles, isSold } from '../../data/vehicles';
+import { vehicles, bodyTypesInStock, money, miles, isSold } from '../../data/vehicles';
 import { photoUrl } from '../../lib/photos';
 import { filterAttrs } from '../../lib/filters';
 
@@ -12,7 +12,7 @@ const count = (key: (v: (typeof vehicles)[number]) => string) => {
   return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
 };
 const groups = [
-  { name: 'body', label: 'Body Style', items: BODY_TYPES.map((t) => [t, vehicles.filter((v) => v.body === t).length] as [string, number]), open: true },
+  { name: 'body', label: 'Body Style', items: bodyTypesInStock().map((t) => [t, vehicles.filter((v) => v.body === t).length] as [string, number]), open: true },
   { name: 'make', label: 'Make', items: count((v) => v.make), open: true },
   { name: 'color', label: 'Exterior Color', items: count((v) => v.colorGroup) },
   { name: 'trans', label: 'Transmission', items: count((v) => v.transmissionType) },
@@ -136,7 +136,6 @@ const available = vehicles.filter((v) => !isSold(v)).length;
       </div>
 
       <p id="empty" class="empty card" hidden>No vehicles match those filters. <button class="linkish" id="reset2" type="button">Reset filters</button></p>
-      <p class="small muted" style="margin-top:1.5rem">Preview: 3 of these are real Royal Auto listings (stock #0226, #0227, #0228); the other 16 are sample vehicles (2 of each body style; 2 are marked SOLD). Real inventory will come from the admin page or the inventory feed.</p>
     </div>
   </section>
 </Base>

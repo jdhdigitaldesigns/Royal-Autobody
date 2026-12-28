@@ -5,7 +5,6 @@ import VehicleCard from '../../components/VehicleCard.astro';
 import { vehicles, vehicleTitle, money, miles, isSold, mpgText, type Vehicle } from '../../data/vehicles';
 import { site, telHref, directionsUrl } from '../../data/site';
 import { photoUrls } from '../../lib/photos';
-import { PHOTO_LABELS } from '../../lib/photo';
 
 export function getStaticPaths() {
   return vehicles.map((v) => ({ params: { slug: v.slug }, props: { v } }));
@@ -35,7 +34,7 @@ const specs: [string, string][] = [
   ['VIN', v.vin],
   ['Status', v.status],
 ].filter(([, val]) => val) as [string, string][];
-const label = (i: number) => (v.photos ? `photo ${i + 1}` : PHOTO_LABELS[i]);
+const label = (i: number) => `photo ${i + 1}`;
 const available = vehicles.filter((o) => !isSold(o) && o.slug !== v.slug);
 const similar = [...available.filter((o) => o.body === v.body), ...available.filter((o) => o.body !== v.body)].slice(0, 3);
 ---
@@ -126,7 +125,6 @@ const similar = [...available.filter((o) => o.body === v.body), ...available.fil
         </ul>
         <h3>About This Vehicle</h3>
         <p>{v.description}</p>
-        {!v.real && <p class="small muted">Sample vehicle for the website preview. Details and photos are placeholders.</p>}
       </div>
     </div>
 

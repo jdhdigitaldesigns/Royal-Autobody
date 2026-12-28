@@ -16,8 +16,8 @@ npm run build    # static site in dist/
 Placeholders show with a yellow highlight on the site.
 
 - `src/data/site.ts`: address, phone number, email and hours.
-- `src/data/vehicles.ts`: 16 **sample** cars (2 per body type). Every detail is made up.
-- `src/lib/photo.ts`: generates the "SAMPLE PHOTO" images (20 per car).
+- `src/data/vehicles.ts`: the client's 3 real cars, from his Facebook Marketplace listings; photos in
+  `public/images/inventory/`. VINs, MPG and some engines are still missing.
 - `src/data/repairs.ts`: the before/after photos are real; the car names and work descriptions need confirming.
 - Body shop service list and the About Us text.
 - Forms (contact, inquiry, financing, estimate) check required fields and show a

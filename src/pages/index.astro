@@ -4,11 +4,12 @@ import Ph from '../components/Ph.astro';
 import VehicleCard from '../components/VehicleCard.astro';
 import BeforeAfter from '../components/BeforeAfter.astro';
 import { site, telHref, fullAddress } from '../data/site';
-import { vehicles, BODY_TYPES, money, isSold } from '../data/vehicles';
+import { vehicles, bodyTypesInStock, money, isSold } from '../data/vehicles';
 import { repairs } from '../data/repairs';
 
 const available = vehicles.filter((v) => !isSold(v));
-const featured = [...available].sort((a, b) => Number(!!b.real) - Number(!!a.real) || b.year - a.year).slice(0, 8);
+const featured = [...available].sort((a, b) => b.year - a.year).slice(0, 8);
+const bodyTypes = bodyTypesInStock();
 const makes = [...new Set(vehicles.map((v) => v.make))].sort();
 const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=16&output=embed`;
 ---
@@ -42,7 +43,7 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
       </div>
       <div class="qs-field">
         <label for="qs-body">Body style</label>
-        <select id="qs-body" name="body"><option value="">Any style</option>{BODY_TYPES.map((t) => <option>{t}</option>)}</select>
+        <select id="qs-body" name="body"><option value="">Any style</option>{bodyTypes.map((t) => <option>{t}</option>)}</select>
       </div>
       <div class="qs-field">
         <label for="qs-price">Max price</label>
@@ -89,12 +90,11 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
         <a class="btn btn-navy" href="/inventory">See All {available.length} Vehicles</a>
       </div>
       <div class="types">
-        {BODY_TYPES.map((t) => <a class="type-chip" href={`/inventory?body=${encodeURIComponent(t)}`}>{t}</a>)}
+        {bodyTypes.map((t) => <a class="type-chip" href={`/inventory?body=${encodeURIComponent(t)}`}>{t}</a>)}
       </div>
       <div class="grid4">
         {featured.map((v) => <VehicleCard v={v} />)}
       </div>
-      <p class="small muted" style="margin-top:1rem">Preview: includes sample vehicles alongside 3 real listings.</p>
     </div>
   </section>
 

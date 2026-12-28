@@ -503,10 +503,9 @@ function importCSV(text: string) {
   refreshStatus();
 }
 
-// Photo links as the listing sites will get them. Uploaded photos are saved as JPEGs at
-// /photos/{stock}/{n}.jpg; the sample (drawn) photos are mapped to that same path.
-const feedPhotos = (c: Car) => c.photos.map((p, i) =>
-  p.startsWith('data:') || p.endsWith('.svg') ? `https://${config.dealer.domain}/photos/${c.stock}/${i + 1}.jpg` : absUrl(p, c, i));
+// Photo links as the listing sites will get them. In the real version uploaded photos
+// are saved as JPEGs at /photos/{stock}/{n}.jpg.
+const feedPhotos = (c: Car) => c.photos.map((p, i) => absUrl(p, c, i));
 const optionsList = (c: Car) => c.features.split('\n').map((f) => f.trim()).filter(Boolean);
 
 // CarGurus layout, from their feed requirements page
