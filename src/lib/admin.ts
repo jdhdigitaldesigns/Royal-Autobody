@@ -108,7 +108,7 @@ async function load(): Promise<State> {
     localStorage.removeItem(KEY);
     if (old?.draft) return old;
   } catch {}
-  return { draft: clone(initial), published: clone(initial), log: [{ t: now(), msg: 'Demo started with 16 sample vehicles.' }], lastSent: {} };
+  return { draft: clone(initial), published: clone(initial), log: [{ t: now(), msg: `Demo started with ${initial.length} vehicles.` }], lastSent: {} };
 }
 
 // Writes go one at a time, so a slow write can never overwrite a newer one.
@@ -597,7 +597,7 @@ export async function startAdmin() {
   $('#add').addEventListener('click', addCar);
   $('#publish').addEventListener('click', publish);
   $('#reset-demo').addEventListener('click', () => {
-    if (!confirm('Reset the demo back to the 16 sample vehicles? Your demo changes in this browser will be lost.')) return;
+    if (!confirm(`Reset the demo back to the original ${initial.length} vehicles? Your demo changes in this browser will be lost.`)) return;
     idbClear().catch(() => {}).finally(() => location.reload());
   });
 }

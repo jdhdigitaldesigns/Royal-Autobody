@@ -1,6 +1,6 @@
-// SAMPLE INVENTORY for the preview: 2 example vehicles per body type.
-// Every detail here is made up. The real inventory will come from the
-// admin page (and the CSV upload) in a later step.
+// PREVIEW INVENTORY: 3 real cars from the client's current Facebook Marketplace
+// listings, then 16 made-up sample vehicles (2 per body type). The real inventory
+// will come from the admin page (and the CSV upload) in a later step.
 
 export const BODY_TYPES = [
   'Sedan',
@@ -43,6 +43,10 @@ export interface Vehicle {
   photoCount: number;
   colorGroup: string;
   transmissionType: 'Automatic' | 'Manual';
+  /** Real photo URLs. Sample cars have none and use drawn placeholder photos. */
+  photos?: string[];
+  /** True for the client's real listings. */
+  real?: boolean;
 }
 
 type Seed = Omit<Vehicle, 'slug' | 'stock' | 'vin' | 'status' | 'photoCount' | 'colorGroup' | 'transmissionType'>;
@@ -186,7 +190,39 @@ const seeds: Seed[] = [
 const slugify = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-export const vehicles: Vehicle[] = seeds.map((s, i) => {
+// The client's real cars, copied from his Facebook Marketplace listings (Dec 2026).
+// Not in the listings, so still needed from him: VINs, engine (Kicks, Corolla), MPG.
+// Drivetrain is FWD, the only drivetrain these three models come with.
+const realPhotos = (slug: string, count: number) =>
+  Array.from({ length: count }, (_, i) => `/images/inventory/${slug}/${String(i + 1).padStart(2, '0')}.jpg`);
+const real = (v: Omit<Vehicle, 'status' | 'photoCount' | 'transmissionType' | 'real' | 'photos'>, count: number): Vehicle => ({
+  ...v, status: 'Available', photoCount: count, transmissionType: 'Automatic', real: true, photos: realPhotos(v.slug, count),
+});
+const realCars: Vehicle[] = [
+  real({
+    slug: '2022-nissan-kicks-sr-0228', stock: '0228', vin: '', year: 2022, make: 'Nissan', model: 'Kicks', trim: 'SR', body: 'SUV',
+    price: 16995, mileage: 13497, extColor: 'White', extHex: '#f1f1f1', colorGroup: 'White', intColor: 'Black', engine: '',
+    transmission: 'Automatic', drivetrain: 'FWD', fuel: 'Gasoline', mpgCity: 0, mpgHwy: 0, doors: 4, seats: 5,
+    features: ['Bose Personal Plus audio, 8 speakers', 'Heated front seats & heated steering wheel', 'Around-view camera, back-up camera, rear parking sensors', 'Blind spot warning, automatic emergency braking, rear automatic braking', 'Apple CarPlay / Android Auto, NissanConnect services', '17" black alloy wheels, rear roof spoiler'],
+    description: 'Only 13,497 miles. Clean title, no accidents, 1 owner. Clean inside and out, non-smoking. Loaded SR with Premium and Technology packages. Carfax available at the dealership.',
+  }, 20),
+  real({
+    slug: '2023-honda-civic-touring-0227', stock: '0227', vin: '', year: 2023, make: 'Honda', model: 'Civic', trim: 'Touring', body: 'Sedan',
+    price: 15895, mileage: 146705, extColor: 'Grey', extHex: '#4b5059', colorGroup: 'Gray', intColor: 'Black', engine: '1.5L Turbo',
+    transmission: 'Automatic', drivetrain: 'FWD', fuel: 'Gasoline', mpgCity: 0, mpgHwy: 0, doors: 4, seats: 5,
+    features: ['1.5L turbo engine, automatic', 'Leather seats, heated front seats, power driver & passenger seats', 'Sunroof, navigation, premium sound', 'Apple CarPlay / Android Auto, Bluetooth', 'Adaptive cruise control, lane departure & lane keeping assist', 'Blind spot monitor, rear parking aid, back-up camera', 'Keyless start, climate control'],
+    description: '146,705 miles. Clean title, no accidents, 2 owners. Fully loaded Touring trim, clean inside and out. Carfax available at the dealership. Priced under $16K; most 2023 Civics nearby are asking over $21K.',
+  }, 20),
+  real({
+    slug: '2022-toyota-corolla-le-0226', stock: '0226', vin: '', year: 2022, make: 'Toyota', model: 'Corolla', trim: 'LE', body: 'Sedan',
+    price: 16995, mileage: 56693, extColor: 'Blue', extHex: '#7486a0', colorGroup: 'Blue', intColor: 'Charcoal', engine: '',
+    transmission: 'Automatic', drivetrain: 'FWD', fuel: 'Gasoline', mpgCity: 0, mpgHwy: 0, doors: 4, seats: 5,
+    features: ['Automatic transmission, great on gas', 'LED headlights with auto high beams', 'Power heated mirrors', '60/40 split-folding rear seats', 'Toyota Safety Connect'],
+    description: '56K miles. Clean title, no accidents, 1 owner. Clean inside and out with NEW tires, brakes, and rotors: ready to drive, nothing to spend on maintenance right away. Carfax available at the dealership. Unlike many Corollas listed nearby, this one has a clean title with no accident history.',
+  }, 19),
+];
+
+const samples: Vehicle[] = seeds.map((s, i) => {
   const n = String(i + 1).padStart(3, '0');
   const stock = `RA${n}`;
   return {
@@ -201,7 +237,11 @@ export const vehicles: Vehicle[] = seeds.map((s, i) => {
   };
 });
 
+export const vehicles: Vehicle[] = [...realCars, ...samples];
+
 export const isSold = (v: Vehicle) => v.status === 'Sold';
+/** "30 city / 38 hwy", or '' when MPG isn't known yet. */
+export const mpgText = (v: Vehicle, sep = ' city / ', end = ' hwy') => (v.mpgCity && v.mpgHwy ? `${v.mpgCity}${sep}${v.mpgHwy}${end}` : '');
 export const vehicleTitle = (v: Vehicle) => `${v.year} ${v.make} ${v.model}`;
 export const money = (n: number) => '$' + n.toLocaleString('en-US');
 export const miles = (n: number) => n.toLocaleString('en-US') + ' mi';

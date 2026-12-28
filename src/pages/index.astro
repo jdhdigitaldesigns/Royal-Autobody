@@ -8,7 +8,7 @@ import { vehicles, BODY_TYPES, money, isSold } from '../data/vehicles';
 import { repairs } from '../data/repairs';
 
 const available = vehicles.filter((v) => !isSold(v));
-const featured = [...available].sort((a, b) => b.year - a.year).slice(0, 8);
+const featured = [...available].sort((a, b) => Number(!!b.real) - Number(!!a.real) || b.year - a.year).slice(0, 8);
 const makes = [...new Set(vehicles.map((v) => v.make))].sort();
 const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=16&output=embed`;
 ---
@@ -94,7 +94,7 @@ const mapSrc = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=
       <div class="grid4">
         {featured.map((v) => <VehicleCard v={v} />)}
       </div>
-      <p class="small muted" style="margin-top:1rem">Sample vehicles shown for the preview.</p>
+      <p class="small muted" style="margin-top:1rem">Preview: includes sample vehicles alongside 3 real listings.</p>
     </div>
   </section>
 

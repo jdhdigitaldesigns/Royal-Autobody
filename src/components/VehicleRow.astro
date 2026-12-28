@@ -1,7 +1,7 @@
 ---
 // Wide list row, like the example dealer sites: photo left, specs middle, price right.
 import type { Vehicle } from '../data/vehicles';
-import { vehicleTitle, money, miles, isSold } from '../data/vehicles';
+import { vehicleTitle, money, miles, isSold, mpgText } from '../data/vehicles';
 import { photoUrl } from '../lib/photos';
 import { filterAttrs } from '../lib/filters';
 
@@ -15,8 +15,8 @@ const specs: [string, string][] = [
   ['Engine', v.engine],
   ['Transmission', v.transmission],
   ['Drivetrain', v.drivetrain],
-  ['MPG', `${v.mpgCity} city / ${v.mpgHwy} hwy`],
-];
+  ['MPG', mpgText(v)],
+].filter(([, val]) => val) as [string, string][];
 ---
 <article class:list={['vrow card', { 'is-sold': sold }]} {...filterAttrs(v)}>
   <a href={href} class="vrow-img">
@@ -29,7 +29,7 @@ const specs: [string, string][] = [
     <dl class="vrow-specs">
       {specs.map(([k, val]) => <div><dt>{k}</dt><dd>{val}</dd></div>)}
     </dl>
-    <p class="vrow-vin small muted">Stock #{v.stock} · VIN {v.vin}</p>
+    <p class="vrow-vin small muted">Stock #{v.stock}{v.vin && ` · VIN ${v.vin}`}</p>
   </div>
   <div class="vrow-side">
     <p class="vrow-label">{sold ? 'Sold' : 'Our Price'}</p>

@@ -155,7 +155,7 @@ const lookup = Object.fromEntries(
     document.getElementById('chosen-price')!.textContent = car.price;
     document.getElementById('chosen-stock')!.textContent = stock;
     (document.getElementById('chosen-link') as HTMLAnchorElement).href = car.href;
-    (document.getElementById('chosen-input') as HTMLInputElement).value = `${stock} | ${car.title} | ${car.vin}`;
+    (document.getElementById('chosen-input') as HTMLInputElement).value = `${stock} | ${car.title}${car.vin ? ` | ${car.vin}` : ''}`;
     box.hidden = false;
     pick.hidden = true;
   }

@@ -51,6 +51,7 @@ Feed files (Other sites tab → Preview the file):
 
 ## Not built yet (later steps)
 
+- Real VINs, engine (Kicks, Corolla) and MPG for the 3 real cars (stock #0226-0228), which their Facebook listings leave out.
 - The real admin: owner login, database and photo storage behind the `/admin` demo, and site updates on publish.
 - Automatic inventory feeds to CarGurus and Carsforsale.com.
 - Secure delivery of form submissions to the shop.

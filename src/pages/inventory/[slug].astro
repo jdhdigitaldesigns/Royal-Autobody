@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Ph from '../../components/Ph.astro';
 import VehicleCard from '../../components/VehicleCard.astro';
-import { vehicles, vehicleTitle, money, miles, isSold, type Vehicle } from '../../data/vehicles';
+import { vehicles, vehicleTitle, money, miles, isSold, mpgText, type Vehicle } from '../../data/vehicles';
 import { site, telHref, directionsUrl } from '../../data/site';
 import { photoUrls } from '../../lib/photos';
 import { PHOTO_LABELS } from '../../lib/photo';
@@ -29,12 +29,13 @@ const specs: [string, string][] = [
   ['Transmission', v.transmission],
   ['Drivetrain', v.drivetrain],
   ['Fuel type', v.fuel],
-  ['MPG (city / hwy)', `${v.mpgCity} / ${v.mpgHwy}`],
+  ['MPG (city / hwy)', mpgText(v, ' / ', '')],
   ['Doors / seats', `${v.doors} / ${v.seats}`],
   ['Stock #', v.stock],
   ['VIN', v.vin],
   ['Status', v.status],
-];
+].filter(([, val]) => val) as [string, string][];
+const label = (i: number) => (v.photos ? `photo ${i + 1}` : PHOTO_LABELS[i]);
 const available = vehicles.filter((o) => !isSold(o) && o.slug !== v.slug);
 const similar = [...available.filter((o) => o.body === v.body), ...available.filter((o) => o.body !== v.body)].slice(0, 3);
 ---
@@ -47,7 +48,7 @@ const similar = [...available.filter((o) => o.body === v.body), ...available.fil
       <div class="gallery">
         <div class:list={['main-photo card', { 'is-sold': sold }]}>
           {sold && <span class="sold-ribbon big">SOLD</span>}
-          <img id="main-img" class="sold-dim" src={photos[0]} alt={`${title}: ${PHOTO_LABELS[0]}`} width="800" height="500" />
+          <img id="main-img" class="sold-dim" src={photos[0]} alt={`${title}: ${label(0)}`} width="800" height="500" />
           <button class="nav prev" aria-label="Previous photo">‹</button>
           <button class="nav next" aria-label="Next photo">›</button>
           <button class="fs" aria-label="View photos full screen" title="Full screen">⛶</button>
@@ -57,7 +58,7 @@ const similar = [...available.filter((o) => o.body === v.body), ...available.fil
           <button class="tscroll left" aria-label="Scroll thumbnails left">‹</button>
           <div class="thumbs" id="thumbs">
             {photos.map((src, i) => (
-              <button class={`thumb${i === 0 ? ' active' : ''}`} data-i={i} data-src={src} data-alt={`${title}: ${PHOTO_LABELS[i]}`} aria-label={`Photo ${i + 1}: ${PHOTO_LABELS[i]}`}>
+              <button class={`thumb${i === 0 ? ' active' : ''}`} data-i={i} data-src={src} data-alt={`${title}: ${label(i)}`} aria-label={`Photo ${i + 1}: ${label(i)}`}>
                 <img src={src} alt="" width="120" height="75" loading="lazy" />
               </button>
             ))}
@@ -80,7 +81,7 @@ const similar = [...available.filter((o) => o.body === v.body), ...available.fil
           </>
         )}
         <form class="js-preview-form">
-          <input type="hidden" name="vehicle" value={`${v.stock} | ${title} ${v.trim} | ${v.vin}`} />
+          <input type="hidden" name="vehicle" value={`${v.stock} | ${title} ${v.trim}${v.vin ? ` | ${v.vin}` : ''}`} />
           <div class="vehicle-chip">
             <img src={photos[0]} alt="" width="96" height="60" />
             <div><strong>{title} {v.trim}</strong> {sold && <span class="sold-tag">SOLD</span>}<br /><span class="small muted">Stock #{v.stock} · {money(v.price)}</span></div>
@@ -125,7 +126,7 @@ const similar = [...available.filter((o) => o.body === v.body), ...available.fil
         </ul>
         <h3>About This Vehicle</h3>
         <p>{v.description}</p>
-        <p class="small muted">Sample vehicle for the website preview. Details and photos are placeholders.</p>
+        {!v.real && <p class="small muted">Sample vehicle for the website preview. Details and photos are placeholders.</p>}
       </div>
     </div>
 
@@ -142,7 +143,7 @@ const similar = [...available.filter((o) => o.body === v.body), ...available.fil
       <div class="quick">
         <div><strong>{miles(v.mileage)}</strong><span>Mileage</span></div>
         <div><strong>{v.drivetrain}</strong><span>Drivetrain</span></div>
-        <div><strong>{v.mpgCity}/{v.mpgHwy}</strong><span>MPG</span></div>
+        {mpgText(v) ? <div><strong>{mpgText(v, '/', '')}</strong><span>MPG</span></div> : <div><strong>{v.year}</strong><span>Year</span></div>}
       </div>
       <div class="cta">
         {sold ? (
