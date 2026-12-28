@@ -12,7 +12,7 @@ type Car = {
 type State = { draft: Car[]; published: Car[]; log: { t: string; msg: string }[]; lastSent: Record<string, string> };
 type Col = { key: keyof Car; label: string; w: number; type?: 'number' | 'select'; options?: string[]; req?: boolean };
 
-const KEY = 'royal-admin-demo-v1';
+const KEY = 'royal-admin-demo-v2'; // v2: real cars only (v1 had the 16 sample cars)
 type Dealer = {
   id: string; name: string; phone: string; domain: string; email: string;
   street: string; city: string; state: string; zip: string; lat: number; lng: number;
@@ -141,6 +141,35 @@ function invalid(car: Car, key: keyof Car) {
   if (key === 'year' && v !== '' && (Number(v) < 1980 || Number(v) > new Date().getFullYear() + 1)) return true;
   return false;
 }
+
+// CarGurus feed fields (from cargurus.com/Cars/inventorylisting/feedFileRequirements.action).
+// Only available cars are sent, so sold cars are never flagged.
+const CG_NEED: (keyof Car)[] = ['stock', 'vin', 'year', 'make', 'model', 'trim', 'price', 'mileage', 'extColor', 'transmission', 'description', 'features', 'photos'];
+const CG_REC: (keyof Car)[] = ['intColor', 'engine'];
+const CG_LABEL: Partial<Record<keyof Car, string>> = { description: 'Description', features: 'Features / options', photos: 'Photos' };
+const blank = (v: unknown) => (Array.isArray(v) ? v.length === 0 : v === '' || v == null || String(v).trim() === '');
+/** 'need' = CarGurus requires it, 'rec' = CarGurus recommends it, '' = fine. */
+function cg(car: Car, key: keyof Car): '' | 'need' | 'rec' {
+  if (car.status !== 'Available') return '';
+  if (CG_NEED.includes(key) && (blank(car[key]) || (key === 'vin' && String(car.vin).length !== 17))) return 'need';
+  if (CG_REC.includes(key) && blank(car[key])) return 'rec';
+  return '';
+}
+const cgClass = (car: Car, key: keyof Car) => ({ need: 'cg-need', rec: 'cg-rec', '': '' })[cg(car, key)];
+const cgTitle = (car: Car, key: keyof Car) =>
+  ({ need: ' title="Needed for CarGurus"', rec: ' title="CarGurus recommends filling this in"', '': '' })[cg(car, key)];
+const colLabel = (key: keyof Car) => CG_LABEL[key] ?? COLS.find((c) => c.key === key)?.label.replace(' $', '') ?? key;
+function cgMissing(car: Car) {
+  return { need: CG_NEED.filter((k) => cg(car, k) === 'need').map(colLabel), rec: CG_REC.filter((k) => cg(car, k) === 'rec').map(colLabel) };
+}
+function cgDealerMissing() {
+  const d = config.dealer, out: string[] = [];
+  if (/example/i.test(d.street)) out.push('Street address (still a placeholder)');
+  if (/example\.com$/i.test(d.email)) out.push('Lead email for CarGurus inquiries (still a placeholder)');
+  out.push('CarGurus FTP login (CarGurus sends this when the feed is set up)');
+  return out;
+}
+
 const pub = (id: string) => state.published.find((c) => c.id === id);
 function changed(car: Car, key: keyof Car) {
   const p = pub(car.id);
@@ -162,6 +191,17 @@ function refreshStatus() {
   $('#cfs-count').textContent = feedCount;
   $('#cg-count').textContent = feedCount;
   $('#cfs-last').textContent = state.lastSent['Carsforsale.com'] || 'Never';
+  const gaps = state.draft.map((c) => ({ c, m: cgMissing(c) })).filter((x) => x.m.need.length || x.m.rec.length);
+  const needCars = gaps.filter((x) => x.m.need.length).length;
+  const pill = $('#cg-pill');
+  pill.hidden = !needCars;
+  pill.textContent = `${needCars} car${needCars === 1 ? '' : 's'} missing CarGurus info`;
+  $('#cg-missing').innerHTML = `
+    <h3>Still needed for CarGurus</h3>
+    <ul>${cgDealerMissing().map((t) => `<li><b>Dealer:</b> ${esc(t)}</li>`).join('')}
+    ${gaps.map(({ c, m }) => `<li><b>${esc(c.stock)} ${esc(c.year)} ${esc(c.make)} ${esc(c.model)}:</b> ${
+      [m.need.length ? `needs ${esc(m.need.join(', '))}` : '', m.rec.length ? `<span class="muted">recommended: ${esc(m.rec.join(', '))}</span>` : ''].filter(Boolean).join('; ')}</li>`).join('')}
+    </ul>${gaps.length ? '' : '<p class="small">Every available car has what CarGurus needs.</p>'}`;
   $('#log').innerHTML = state.log.map((l) => `<li><time>${esc(l.t)}</time><span>${esc(l.msg)}</span></li>`).join('');
 }
 
@@ -170,9 +210,9 @@ function renderHead() {
   $('#sheet thead').innerHTML = `<tr><th class="sticky">Photos</th>${COLS.map((c) => `<th style="min-width:${c.w}px">${esc(c.label)}${c.req ? ' <span class="req">*</span>' : ''}</th>`).join('')}<th></th></tr>`;
 }
 function cellHtml(car: Car, c: Col) {
-  const cls = [changed(car, c.key) ? 'changed' : '', invalid(car, c.key) ? 'invalid' : ''].join(' ');
+  const cls = [changed(car, c.key) ? 'changed' : '', invalid(car, c.key) ? 'invalid' : '', cgClass(car, c.key)].join(' ');
   const v = car[c.key] as string | number;
-  const attrs = `data-id="${car.id}" data-key="${c.key}" aria-label="${esc(c.label)}"`;
+  const attrs = `data-id="${car.id}" data-key="${c.key}" aria-label="${esc(c.label)}"${cgTitle(car, c.key)}`;
   if (c.type === 'select') {
     const opts = c.options!.includes(String(v)) || v === '' ? c.options! : [String(v), ...c.options!];
     return `<td class="${cls}"><select ${attrs}>${v === '' ? '<option value="">—</option>' : ''}${opts.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>`;
@@ -184,7 +224,7 @@ function rowHtml(car: Car) {
     ? `<img src="${esc(car.photos[0])}" alt="" loading="lazy" /><span>${car.photos.length} 📷</span>`
     : `<span class="noph">Add photos</span><span>0 📷</span>`;
   return `<tr data-row="${car.id}" class="${car.status === 'Sold' ? 'sold' : ''} ${pub(car.id) ? '' : 'new'}">
-    <td class="sticky"><button class="ph-cell" data-edit="${car.id}" type="button" title="Photos & full details">${ph}</button></td>
+    <td class="sticky"><button class="ph-cell ${cgClass(car, 'photos')}" data-edit="${car.id}" type="button" title="${cg(car, 'photos') ? 'Needed for CarGurus: add photos' : 'Photos & full details'}">${ph}</button></td>
     ${COLS.map((c) => cellHtml(car, c)).join('')}
     <td><div class="row-actions"><button data-edit="${car.id}" type="button">Edit</button><button class="del" data-del="${car.id}" type="button" title="Remove from website">🗑</button></div></td>
   </tr>`;
@@ -221,7 +261,9 @@ function wireSheet() {
     const td = el.closest('td')!;
     td.classList.toggle('changed', changed(car, key as keyof Car));
     td.classList.toggle('invalid', invalid(car, key as keyof Car));
-    if (key === 'status') el.closest('tr')!.classList.toggle('sold', car.status === 'Sold');
+    td.classList.toggle('cg-need', cg(car, key as keyof Car) === 'need');
+    td.classList.toggle('cg-rec', cg(car, key as keyof Car) === 'rec');
+    if (key === 'status') { updateRow(car.id); el.blur(); }
     save();
     refreshStatus();
   };
@@ -308,13 +350,25 @@ function openEditor(id: string) {
     const ctl = c.type === 'select'
       ? `<select id="f-${c.key}" data-key="${c.key}">${v === '' ? '<option value="">Choose…</option>' : ''}${c.options!.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
       : `<input id="f-${c.key}" data-key="${c.key}" value="${esc(v)}" ${c.type === 'number' ? 'inputmode="numeric"' : ''} />`;
-    return `<div class="${invalid(car, c.key) ? 'invalid' : ''}"><label for="f-${c.key}">${esc(c.label)}${c.req ? ' <span class="req">*</span>' : ''}</label>${ctl}</div>`;
+    return `<div class="${invalid(car, c.key) ? 'invalid' : ''} ${cgClass(car, c.key)}" data-field="${c.key}"><label for="f-${c.key}">${esc(c.label)}${c.req ? ' <span class="req">*</span>' : ''}${CG_NEED.includes(c.key) ? ' <span class="cg-tag" title="CarGurus needs this">CarGurus</span>' : ''}</label>${ctl}</div>`;
   }).join('');
   $<HTMLTextAreaElement>('#ed-desc').value = car.description;
   $<HTMLTextAreaElement>('#ed-feat').value = car.features;
   renderPhotos();
   renderPreview();
+  markEditorCG();
   $<HTMLDialogElement>('#editor').showModal();
+}
+// Orange marks in the editor for blank fields CarGurus needs (or recommends).
+function markEditorCG() {
+  const car = editingCar();
+  document.querySelectorAll<HTMLElement>('#ed-fields [data-field]').forEach((d) => {
+    const k = d.dataset.field as keyof Car;
+    d.classList.toggle('cg-need', cg(car, k) === 'need');
+    d.classList.toggle('cg-rec', cg(car, k) === 'rec');
+  });
+  for (const [k, id] of [['description', 'ed-desc'], ['features', 'ed-feat'], ['photos', 'drop']] as [keyof Car, string][])
+    $(`#${id}`).classList.toggle('cg-need', cg(car, k) === 'need');
 }
 function renderPreview() {
   const car = editingCar();
@@ -346,7 +400,7 @@ function movePhoto(from: number, to: number) {
   car.photos.splice(to, 0, p);
   afterPhotoChange();
 }
-function afterPhotoChange() { save(); renderPhotos(); renderPreview(); refreshStatus(); }
+function afterPhotoChange() { save(); renderPhotos(); renderPreview(); markEditorCG(); refreshStatus(); }
 
 // Shrink a photo in the browser before storing it (the real version does this on upload too).
 function shrink(file: File, max = 1000): Promise<string> {
@@ -387,7 +441,7 @@ function wireEditor() {
       setValue(car, el.dataset.key as keyof Car, el.value);
       el.parentElement!.classList.toggle('invalid', invalid(car, el.dataset.key as keyof Car));
     } else return;
-    save(); renderPreview(); refreshStatus();
+    save(); renderPreview(); markEditorCG(); refreshStatus();
   };
   $('#ed-form').addEventListener('input', onField);
   $('#ed-form').addEventListener('change', onField);
@@ -397,7 +451,7 @@ function wireEditor() {
     const car = editingCar();
     car.status = car.status === 'Sold' ? 'Available' : 'Sold';
     const sel = $<HTMLSelectElement>('#f-status'); if (sel) sel.value = car.status;
-    save(); renderPreview(); refreshStatus();
+    save(); renderPreview(); markEditorCG(); refreshStatus();
   });
   $('#ed-delete').addEventListener('click', () => editingId && removeCar(editingId));
 
