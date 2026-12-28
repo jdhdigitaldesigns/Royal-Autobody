@@ -39,7 +39,7 @@ Placeholders show with a yellow highlight on the site.
 
 `/admin` is a working **demo** of the owner's Inventory Manager (spreadsheet editing, photo upload and
 reordering, mark sold / remove, CSV import/export, feed file preview). It saves only to the visitor's
-browser (localStorage) and changes nothing on the live site. Logic: `src/lib/admin.ts`.
+browser (IndexedDB) and changes nothing on the live site. Logic: `src/lib/admin.ts`.
 
 Feed files (Other sites tab → Preview the file):
 - **CarGurus**: built to CarGurus' published requirements

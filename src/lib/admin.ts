@@ -1,4 +1,4 @@
-// Inventory Manager DEMO. Everything is kept in this browser (localStorage).
+// Inventory Manager DEMO. Everything is kept in this browser (IndexedDB).
 // In the real version these same actions save to a database and photo storage,
 // rebuild the website, and send the feed files to the listing sites.
 
@@ -61,16 +61,63 @@ let state: State;
 let editingId: string | null = null;
 let toastTimer = 0;
 
-function load(): State {
+// The demo keeps its data in this browser's IndexedDB. localStorage holds only about 5 MB,
+// which a few cars of real photos fill up; IndexedDB has room for hundreds of photos.
+const DB = 'royal-admin-demo';
+function idb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function idbGet<T>(key: string): Promise<T | undefined> {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const r = db.transaction('kv').objectStore('kv').get(key);
+    r.onsuccess = () => resolve(r.result as T | undefined);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function idbPut(key: string, value: unknown): Promise<void> {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = tx.onabort = () => reject(tx.error);
+  });
+}
+async function idbClear(): Promise<void> {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = tx.onabort = () => reject(tx.error);
+  });
+}
+
+async function load(): Promise<State> {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const s = await idbGet<State>(KEY);
     if (s?.draft) return s;
+    // Move data over from the earlier localStorage version of the demo.
+    const old = JSON.parse(localStorage.getItem(KEY) || 'null');
+    localStorage.removeItem(KEY);
+    if (old?.draft) return old;
   } catch {}
   return { draft: clone(initial), published: clone(initial), log: [{ t: now(), msg: 'Demo started with 16 sample vehicles.' }], lastSent: {} };
 }
+
+// Writes go one at a time, so a slow write can never overwrite a newer one.
+let saving = Promise.resolve();
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); }
-  catch { toast('This browser is out of demo storage space. Remove a few photos, or click Reset demo.', true); }
+  const snapshot = clone(state);
+  saving = saving.then(() => idbPut(KEY, snapshot)).catch(() => {
+    toast('Your changes could not be saved: this browser is out of demo storage space. Remove a few photos, or click Reset demo.', true);
+  });
 }
 function toast(msg: string, err = false) {
   const t = $('#toast');
@@ -539,8 +586,8 @@ function wireTabs() {
   }));
 }
 
-export function startAdmin() {
-  state = load();
+export async function startAdmin() {
+  state = await load();
   renderHead();
   render();
   wireSheet();
@@ -551,7 +598,6 @@ export function startAdmin() {
   $('#publish').addEventListener('click', publish);
   $('#reset-demo').addEventListener('click', () => {
     if (!confirm('Reset the demo back to the 16 sample vehicles? Your demo changes in this browser will be lost.')) return;
-    localStorage.removeItem(KEY);
-    location.reload();
+    idbClear().catch(() => {}).finally(() => location.reload());
   });
 }
